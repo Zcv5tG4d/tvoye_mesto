@@ -1,0 +1,54 @@
+# ===== App: Chat Screen (critical path — eliminates JIT warmup) =====
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->DainsleifChatScreen(Landroidx/compose/animation/SharedTransitionScope;Landroidx/navigation/NavController;Landroidx/compose/animation/AnimatedVisibilityScope;Ljava/lang/String;Ljava/lang/String;Lcom/example/regina_app/presentation/chat/DainsleifChatViewModel;Lcom/example/regina_app/presentation/settings/SettingsViewModel;Landroidx/compose/runtime/Composer;II)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->StarBackground(Landroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->LightAuraBackground(Landroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->ChatHeader(Landroidx/navigation/NavController;ZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->MessageItem(ZLcom/example/regina_app/domain/model/ChatMessage;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->ChatInputBar(ZLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatScreenKt;->TypingIndicator(ZLandroidx/compose/runtime/Composer;I)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatViewModel;-><init>(Lcom/example/regina_app/domain/repository/DainsleifRepository;Lcom/example/regina_app/domain/usecase/AddThoughtUseCase;Lcom/example/regina_app/domain/usecase/AddMoodUseCase;)V
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatViewModel;->initialize(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+
+# ===== App: Home Screen =====
+HSPLcom/example/regina_app/presentation/home/HomeScreenKt;->HomeScreen(Landroidx/compose/animation/SharedTransitionScope;Landroidx/navigation/NavController;Landroidx/compose/animation/AnimatedVisibilityScope;Lcom/example/regina_app/presentation/home/HomeViewModel;Landroidx/compose/runtime/Composer;II)V
+HSPLcom/example/regina_app/presentation/home/HomeScreenKt;->HomeContent(Landroidx/compose/animation/SharedTransitionScope;Landroidx/compose/animation/AnimatedVisibilityScope;Lcom/example/regina_app/presentation/home/HomeState;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lcom/example/regina_app/domain/model/MoodPoint;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+HSPLcom/example/regina_app/presentation/home/HomeScreenKt;->GreetingSection(Landroidx/compose/animation/SharedTransitionScope;Landroidx/compose/animation/AnimatedVisibilityScope;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+
+# ===== App: Navigation =====
+HSPLcom/example/regina_app/presentation/navigation/AppNavGraphKt;->AppNavGraph(Landroidx/navigation/NavHostController;Landroidx/compose/runtime/Composer;I)V
+
+# ===== Compose Runtime (critical — always needed) =====
+HSPLandroidx/compose/runtime/ComposerImpl;->startRestartGroup(ILandroidx/compose/runtime/Composer;)Landroidx/compose/runtime/Composer;
+HSPLandroidx/compose/runtime/ComposerImpl;->endRestartGroup()Landroidx/compose/runtime/ScopeUpdateScope;
+HSPLandroidx/compose/runtime/ComposerImpl;->changed(Ljava/lang/Object;)Z
+HSPLandroidx/compose/runtime/ComposerImpl;->remember(Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;
+
+# ===== Compose Animation (SharedTransition) =====
+HSPLandroidx/compose/animation/SharedTransitionScopeImpl;->sharedBounds(Landroidx/compose/ui/Modifier;Landroidx/compose/animation/SharedContentState;Landroidx/compose/animation/AnimatedVisibilityScope;Landroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Landroidx/compose/animation/SharedTransitionScope$ResizeMode;Landroidx/compose/animation/BoundsTransform;ZLandroidx/compose/ui/graphics/RenderEffect;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+HSPLandroidx/compose/animation/AnimatedContentKt;->AnimatedContent(Landroidx/compose/animation/core/Transition;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Alignment;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+
+# ===== Compose UI Layout =====
+HSPLandroidx/compose/ui/layout/MeasurePolicy;->measure(Landroidx/compose/ui/layout/MeasureScope;Ljava/util/List;Landroidx/compose/ui/unit/Constraints;)Landroidx/compose/ui/layout/MeasureResult;
+HSPLandroidx/compose/foundation/layout/BoxKt;->Box(Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+HSPLandroidx/compose/foundation/layout/ColumnKt;->Column(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+
+# ===== Compose Lazy (LazyColumn) =====
+HSPLandroidx/compose/foundation/lazy/LazyListKt;->LazyColumn(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;ZLandroidx/compose/foundation/layout/Arrangement$Vertical;Landroidx/compose/ui/Alignment$Horizontal;Landroidx/compose/foundation/gestures/FlingBehavior;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+HSPLandroidx/compose/foundation/lazy/LazyListState;-><init>()V
+HSPLandroidx/compose/foundation/lazy/LazyListMeasureKt;->measureLazyList(ILandroidx/compose/foundation/lazy/LazyListItemProvider;Landroidx/compose/ui/unit/Constraints;ZLandroidx/compose/ui/unit/LayoutDirection;Landroidx/compose/foundation/lazy/LazyListState;Ljava/util/List;Landroidx/compose/foundation/lazy/LazyListMeasuredItemProvider;JJIZZ)Landroidx/compose/foundation/lazy/LazyListMeasureResult;
+
+# ===== Compose Animation Core (Animatable) =====
+HSPLandroidx/compose/animation/core/Animatable;-><init>(Ljava/lang/Object;Landroidx/compose/animation/core/TwoWayConverter;Ljava/lang/Object;Ljava/lang/String;)V
+HSPLandroidx/compose/animation/core/Animatable;->animateTo(Ljava/lang/Object;Landroidx/compose/animation/core/AnimationSpec;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+HSPLandroidx/compose/animation/core/InfiniteTransitionImpl;->animateFloat(FFLandroidx/compose/animation/core/InfiniteRepeatableSpec;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+
+# ===== Material3 =====
+HSPLandroidx/compose/material3/TextKt;->Text(Ljava/lang/String;Landroidx/compose/ui/Modifier;JJLandroidx/compose/ui/text/font/FontStyle;Landroidx/compose/ui/text/font/FontWeight;Landroidx/compose/ui/text/font/FontFamily;JLandroidx/compose/ui/text/style/TextDecoration;Landroidx/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function1;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;III)V
+HSPLandroidx/compose/material3/IconButtonKt;->IconButton(Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/material3/IconButtonColors;Landroidx/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+
+# ===== Hilt ViewModel injection =====
+HSPLdagger/hilt/android/internal/lifecycle/HiltViewModelFactory;->create(Ljava/lang/Class;Landroidx/lifecycle/CreationExtras;)Landroidx/lifecycle/ViewModel;
+HSPLcom/example/regina_app/presentation/chat/DainsleifChatViewModel_HiltModules;->provideFactory(Lcom/example/regina_app/domain/repository/DainsleifRepository;Lcom/example/regina_app/domain/usecase/AddThoughtUseCase;Lcom/example/regina_app/domain/usecase/AddMoodUseCase;)Ldagger/assisted/AssistedFactory;
+
+# ===== Navigation Compose =====
+HSPLandroidx/navigation/compose/NavHostKt;->NavHost(Landroidx/navigation/NavHostController;Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
