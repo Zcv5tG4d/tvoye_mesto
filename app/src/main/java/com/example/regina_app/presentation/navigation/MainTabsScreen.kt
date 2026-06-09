@@ -24,6 +24,8 @@ import com.example.regina_app.presentation.settings.SettingsScreen
 import com.example.regina_app.presentation.thoughts.ThoughtsScreen
 import kotlinx.coroutines.launch
 
+import com.example.regina_app.ui.theme.MainScreenColors
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SharedTransitionScope.MainTabsScreen(
@@ -71,7 +73,7 @@ fun SharedTransitionScope.MainTabsScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = androidx.compose.ui.graphics.Color(0xFF12101F),
+        containerColor = MainScreenColors.BackgroundDark,
         bottomBar = {
             BottomNavBar(
                 selectedIndex = pagerState.currentPage,
