@@ -42,8 +42,8 @@ fun MoodChart(
     Column(modifier = modifier) {
         Text(
             text = "настроение за неделю",
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 14.sp,
+            color = androidx.compose.ui.graphics.Color(0xFF9E8FFF).copy(alpha = 0.8f),
+            fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = 6.dp)
         )

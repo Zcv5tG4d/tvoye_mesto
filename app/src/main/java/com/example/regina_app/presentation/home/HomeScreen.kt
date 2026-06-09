@@ -18,12 +18,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,82 +31,78 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Card
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.heightIn
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.regina_app.R
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.regina_app.ui.theme.DefaultSc
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.example.regina_app.domain.model.CollectionItem
+import com.example.regina_app.domain.model.EmojiScale
 import com.example.regina_app.domain.model.ItemType
 import com.example.regina_app.domain.model.Thought
-import com.example.regina_app.util.LoadingView
+import com.example.regina_app.presentation.components.EmojiWheelPicker
+import com.example.regina_app.ui.theme.DefaultSc
 import com.example.regina_app.util.DainsleifMiniLoader
+import com.example.regina_app.util.LoadingView
 import com.example.regina_app.util.UiState
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.material.icons.rounded.Edit
+import com.skydoves.landscapist.ImageOptions
+import com.skydoves.landscapist.coil3.CoilImage
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import com.example.regina_app.presentation.components.EmojiWheelPicker
-import com.example.regina_app.domain.model.EmojiScale
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.annotation.RequiresApi
-
-import androidx.compose.material3.ExperimentalMaterial3Api
-
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SharedTransitionScope.HomeScreen(
     navController: NavController,
@@ -163,41 +158,33 @@ fun SharedTransitionScope.HomeScreen(
                 is UiState.Success -> {
                     var currentSelectedIndex by remember { mutableStateOf(state.data.selectedMoodIndex ?: 8) }
                     LaunchedEffect(state.data.selectedMoodIndex) {
-                        state.data.selectedMoodIndex?.let {
-                            currentSelectedIndex = it
-                        }
+                        state.data.selectedMoodIndex?.let { currentSelectedIndex = it }
                     }
 
-                    HomeContent(
+                    Frame1(
                         animatedVisibilityScope = animatedVisibilityScope,
                         state = state.data,
                         selectedEmojiIndex = currentSelectedIndex,
                         onEmojiSelect = { currentSelectedIndex = it },
                         onMoodSave = {
                             viewModel.onMoodSelected(currentSelectedIndex)
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Настроение отмечено!")
-                            }
+                            scope.launch { snackbarHostState.showSnackbar("Настроение отмечено!") }
                         },
                         onMoodDelete = {
                             viewModel.deleteTodayMood()
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Отметка удалена!")
-                            }
+                            scope.launch { snackbarHostState.showSnackbar("Отметка удалена!") }
                         },
                         onAskDainsleif = { x, y ->
                             val lastItemText = when (val item = state.data.lastItem) {
                                 is Thought -> item.text
-                                is CollectionItem -> {
-                                    when (item.type) {
-                                        ItemType.IMAGE -> {
-                                            val tagText = if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""
-                                            val descText = if (item.description.isNotBlank()) " и описанием: \"${item.description}\"" else ""
-                                            "Добавлен новый образ$tagText$descText"
-                                        }
-                                        ItemType.QUOTE -> "Добавлена новая цитата: \"${item.content}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
-                                        ItemType.MUSIC -> "Добавлена новая музыка: \"${item.description}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
+                                is CollectionItem -> when (item.type) {
+                                    ItemType.IMAGE -> {
+                                        val tagText = if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""
+                                        val descText = if (item.description.isNotBlank()) " и описанием: \"${item.description}\"" else ""
+                                        "Добавлен новый образ$tagText$descText"
                                     }
+                                    ItemType.QUOTE -> "Добавлена новая цитата: \"${item.content}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
+                                    ItemType.MUSIC -> "Добавлена новая музыка: \"${item.description}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
                                 }
                                 else -> ""
                             }
@@ -213,23 +200,12 @@ fun SharedTransitionScope.HomeScreen(
                             scope.launch {
                                 val label = EmojiScale.entries.find { it.emoji == point.mood }?.label ?: ""
                                 val ruMonth = when (point.date.monthValue) {
-                                    1 -> "января"
-                                    2 -> "февраля"
-                                    3 -> "марта"
-                                    4 -> "апреля"
-                                    5 -> "мая"
-                                    6 -> "июня"
-                                    7 -> "июля"
-                                    8 -> "августа"
-                                    9 -> "сентября"
-                                    10 -> "октября"
-                                    11 -> "ноября"
-                                    12 -> "декабря"
+                                    1 -> "января"; 2 -> "февраля"; 3 -> "марта"; 4 -> "апреля"
+                                    5 -> "мая"; 6 -> "июня"; 7 -> "июля"; 8 -> "августа"
+                                    9 -> "сентября"; 10 -> "октября"; 11 -> "ноября"; 12 -> "декабря"
                                     else -> ""
                                 }
-                                snackbarHostState.showSnackbar(
-                                    message = "Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth"
-                                )
+                                snackbarHostState.showSnackbar("Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth")
                             }
                         },
                         onNavigate = { route ->
@@ -245,8 +221,8 @@ fun SharedTransitionScope.HomeScreen(
                         }
                     )
                 }
-                is UiState.Error -> { /* Handled via Snackbar */ }
-                is UiState.Loading -> { /* Handled by outer if */ }
+                is UiState.Error -> {}
+                is UiState.Loading -> {}
             }
         }
 
@@ -262,10 +238,6 @@ fun SharedTransitionScope.HomeScreen(
             )
         }
 
-
-
-
-
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -273,9 +245,11 @@ fun SharedTransitionScope.HomeScreen(
     }
 }
 
+// ─── Frame1 — новый дизайн-контейнер со всей логикой старого экрана ──────────
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun SharedTransitionScope.HomeContent(
+fun SharedTransitionScope.Frame1(
     animatedVisibilityScope: AnimatedVisibilityScope,
     state: HomeState,
     selectedEmojiIndex: Int,
@@ -289,444 +263,463 @@ fun SharedTransitionScope.HomeContent(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp)
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .background(
+                color = Color(0xFFFFFFFF),
+            )
     ) {
-        GreetingSection(
-            animatedVisibilityScope = animatedVisibilityScope,
-            onAskDainsleif = onAskDainsleif
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = "настроение сегодня",
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(bottom = 4.dp)
-        )
+        Box {
+            // Фоновое изображение
+            Image(
+                painter = painterResource(id = R.drawable.celestial_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
 
-        EmojiWheelPicker(
-            selectedIndex = selectedEmojiIndex,
-            onSelect = onEmojiSelect
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            androidx.compose.material3.Button(
-                onClick = onMoodSave,
+            // Полупрозрачный оверлей чтобы текст читался
+            Box(
                 modifier = Modifier
-                    .weight(0.78f)
-                    .height(40.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = "отметить",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                    .matchParentSize()
+                    .background(Color(0xAA0D0A1B))
+            )
 
-            androidx.compose.material3.Button(
-                onClick = onMoodDelete,
-                modifier = Modifier
-                    .weight(0.22f)
-                    .height(40.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
-                ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Удалить отметку",
-                    tint = MaterialTheme.colorScheme.onSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            MoodChart(
-                points = state.weeklyMood,
-                onPointSelected = onWeeklyPointSelected,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
+                    .fillMaxHeight()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .clip(shape = RoundedCornerShape(40.dp))
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp, top = 8.dp)
+                ) {
+            // ─── Заголовок ───────────────────────────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { change, _ -> change.consume() }
+                    }
+            ) {
+                // Кнопка Дайнслейфа — справа, не трогаем
+                var buttonPosition by remember { mutableStateOf(Offset.Zero) }
+                androidx.compose.material3.IconButton(
+                    onClick = { onAskDainsleif(buttonPosition.x, buttonPosition.y) },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .sharedBounds(
+                            sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                            boundsTransform = { _, _ ->
+                                androidx.compose.animation.core.tween(
+                                    durationMillis = 800,
+                                    easing = androidx.compose.animation.core.FastOutSlowInEasing
+                                )
+                            }
+                        )
+                        .size(40.dp)
+                        .onGloballyPositioned { coordinates ->
+                            val pos = coordinates.positionInWindow()
+                            buttonPosition = Offset(
+                                pos.x + coordinates.size.width / 2f,
+                                pos.y + coordinates.size.height / 2f
+                            )
+                        }
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFFFF007F),
+                                    Color(0xFF7B1FA2),
+                                    Color(0xFF00E5FF)
+                                )
+                            )
+                        )
+                        .border(BorderStroke(1.dp, Color(0xFFFFD700).copy(alpha = 0.8f)), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "Спросить Дайнслейфа",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                // Центрированный заголовок
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "добро пожаловать в",
+                        color = Color(0xFFD4C9FF).copy(alpha = 0.6f),
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Light,
+                        fontSize = 13.sp,
+                        letterSpacing = 0.08.em,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        // Левая светящаяся искра
+                        Text(
+                            text = "✦",
+                            color = Color(0xFFD4C9FF),
+                            fontSize = 24.sp,
+                            modifier = Modifier.graphicsLayer { rotationZ = -15f },
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color(0xFF8C76EC),
+                                    blurRadius = 16f
+                                )
+                            )
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "твоё место",
+                            color = Color(0xFFD4C9FF),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.ExtraLight,
+                            fontSize = 32.sp,
+                            letterSpacing = 0.02.em,
+                            textAlign = TextAlign.Center,
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color(0xFF8C76EC).copy(alpha = 0.8f),
+                                    blurRadius = 20f
+                                )
+                            )
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        // Правая светящаяся искра
+                        Text(
+                            text = "✦",
+                            color = Color(0xFFD4C9FF),
+                            fontSize = 16.sp,
+                            modifier = Modifier.graphicsLayer { rotationZ = 15f },
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color(0xFF8C76EC),
+                                    blurRadius = 12f
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ─── Emoji-пикер в glassmorphism-контейнере ──────────────────
+            Surface(
+                color = Color(0x771E1B2E),
+                shape = RoundedCornerShape(28.dp),
+                border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                EmojiWheelPicker(
+                    selectedIndex = selectedEmojiIndex,
+                    onSelect = onEmojiSelect
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // ─── Кнопки «отметить» и «удалить» ──────────────────────────
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = Color(0x77252237),
+                    shape = RoundedCornerShape(23.dp),
+                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clickable { onMoodSave() }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Text(
+                            text = "отметить",
+                            color = Color(0xFFD4C9FF),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Light,
+                            fontFamily = FontFamily.SansSerif,
+                            letterSpacing = 0.04.em
+                        )
+                    }
+                }
+
+                Surface(
+                    color = Color(0xFF8F3D68).copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(23.dp),
+                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.2f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clickable { onMoodDelete() }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "Удалить отметку",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // ─── График настроения за неделю ─────────────────────────────
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Surface(
+                    color = Color(0x771E1B2E),
+                    shape = RoundedCornerShape(28.dp),
+                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        MoodChart(
+                            points = state.weeklyMood,
+                            onPointSelected = onWeeklyPointSelected,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+
+            // ─── Последняя мысль / запись ─────────────────────────────────
+            HomeLatestSection(
+                lastItem = state.lastItem,
+                onNavigate = onNavigate
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // ─── Сетка образов 2×2 ───────────────────────────────────────
+            HomeImagesSection(
+                images = state.recentImages,
+                onImageClick = onImageClick,
+                modifier = Modifier.height(280.dp)
+            )
+                }
+            }
         }
-
-        LatestSection(
-            lastItem = state.lastItem,
-            onNavigate = onNavigate
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        ImagesSection(
-            images = state.recentImages,
-            onImageClick = onImageClick,
-            modifier = Modifier.height(260.dp)
-        )
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+// ─── Секция "последняя мысль" ──────────────────────────────────────────────
+
 @Composable
-fun SharedTransitionScope.GreetingSection(
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    onAskDainsleif: (Float, Float) -> Unit
+fun HomeLatestSection(
+    lastItem: Any?,
+    onNavigate: (String) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                }
-            },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column {
-            Text(
-                text = "добро пожаловать в",
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 14.sp,
-                letterSpacing = 0.06.em
-            )
-            Text(
-                text = "твоё место",
-                color = MaterialTheme.colorScheme.secondary,
-                fontFamily = DefaultSc,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        
-        // Звезда Дайнслейфа в правом верхнем углу
-        var buttonPosition by androidx.compose.runtime.remember { mutableStateOf(Offset.Zero) }
-        androidx.compose.material3.IconButton(
-            onClick = { onAskDainsleif(buttonPosition.x, buttonPosition.y) },
-            modifier = Modifier
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    resizeMode = androidx.compose.animation.SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                    boundsTransform = { _, _ -> androidx.compose.animation.core.tween(durationMillis = 800, easing = androidx.compose.animation.core.FastOutSlowInEasing) }
-                )
-                .size(40.dp)
-                .onGloballyPositioned { coordinates ->
-                    val pos = coordinates.positionInWindow()
-                    buttonPosition = Offset(pos.x + coordinates.size.width / 2f, pos.y + coordinates.size.height / 2f)
-                }
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFFFF007F), // Маджента / Звездный розовый
-                            Color(0xFF7B1FA2), // Фиолетовый
-                            Color(0xFF00E5FF)  // Сияющий бирюзовый
-                        )
-                    )
-                )
-                .border(BorderStroke(1.dp, Color(0xFFFFD700).copy(alpha = 0.8f)), CircleShape)
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.Rounded.AutoAwesome,
-                contentDescription = "Спросить Дайнслейфа",
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-
-
-@Composable
-fun LatestSection(
-    lastItem: Any?,
-    onNavigate: (String) -> Unit
-) {
-    Text(
-        text = "последнее",
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 14.sp,
-        modifier = Modifier.padding(bottom = 4.dp)
-    )
-    
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-            ) {
-                if (lastItem != null) {
-                    val (label, text) = when (lastItem) {
-                        is Thought -> {
-                            "Мысль:" to lastItem.text
-                        }
-                        is CollectionItem -> {
-                            when (lastItem.type) {
-                                ItemType.IMAGE -> "Образ:" to lastItem.tag
-                                ItemType.MUSIC -> "Музыка:" to lastItem.tag
-                                ItemType.QUOTE -> "Цитата:" to lastItem.content
-                            }
-                        }
-                        else -> "" to ""
-                    }
-                    
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = label,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 4.dp)
-                        )
-                        Text(
-                            text = text,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "здесь пока ничего нет...",
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp,
-                        fontStyle = FontStyle.Italic
-                    )
-                }
+        Text(
+            text = "последняя мысль:",
+            color = Color(0xFF9E8FFF).copy(alpha = 0.7f),
+            fontSize = 13.sp,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Light,
+            letterSpacing = 0.04.em
+        )
+        if (lastItem != null) {
+            val route = when (lastItem) {
+                is Thought -> "thoughts"
+                is CollectionItem -> "collection?editId=${lastItem.id}"
+                else -> null
             }
-            
-            if (lastItem != null) {
-                val route = when (lastItem) {
-                    is Thought -> "thoughts"
-                    is CollectionItem -> "collection?editId=${lastItem.id}"
-                    else -> null
-                }
-                
-                if (route != null) {
-                    androidx.compose.material3.TextButton(
-                        onClick = { onNavigate(route) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(32.dp)
+            if (route != null) {
+                Surface(
+                    color = Color(0x77252237),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .height(28.dp)
+                        .clickable { onNavigate(route) }
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp)
                     ) {
                         Text(
                             text = "перейти",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            fontSize = 12.sp,
+                            color = Color(0xFFB5A9EC),
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Light
                         )
                     }
                 }
             }
         }
     }
+
+    Surface(
+        color = Color(0x771E1B2E),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+        ) {
+            if (lastItem != null) {
+                val (label, text) = when (lastItem) {
+                    is Thought -> "" to lastItem.text
+                    is CollectionItem -> when (lastItem.type) {
+                        ItemType.IMAGE -> "образ:" to lastItem.tag
+                        ItemType.MUSIC -> "музыка:" to lastItem.tag
+                        ItemType.QUOTE -> "" to lastItem.content
+                    }
+                    else -> "" to ""
+                }
+                Column {
+                    if (label.isNotBlank()) {
+                        Text(
+                            text = label,
+                            color = Color(0xFF8C76EC),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Normal,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = text,
+                        color = Color(0xFFD4C9FF),
+                        fontSize = 14.sp,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Light,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Text(
+                    text = "здесь пока ничего нет...",
+                    color = Color(0xFF9E8FFF).copy(alpha = 0.4f),
+                    fontSize = 14.sp,
+                    fontStyle = FontStyle.Italic,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Light
+                )
+            }
+        }
+    }
 }
 
+// ─── Секция образов 2×2 ────────────────────────────────────────────────────
+
 @Composable
-fun ImagesSection(
+fun HomeImagesSection(
     images: List<CollectionItem>,
     onImageClick: (CollectionItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = "образы",
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 14.sp,
-        modifier = Modifier.padding(bottom = 6.dp)
-    )
-
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.fillMaxWidth()
     ) {
-        val tiles = remember(images) {
-            List(4) { index -> images.getOrNull(index) }
-        }
+        val tiles = remember(images) { List(4) { index -> images.getOrNull(index) } }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) { ImageTile(item = tiles[0], onClick = { tiles[0]?.let { onImageClick(it) } }) }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) { ImageTile(item = tiles[1], onClick = { tiles[1]?.let { onImageClick(it) } }) }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                HomeImageTile(item = tiles[0], onClick = { tiles[0]?.let { onImageClick(it) } })
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                HomeImageTile(item = tiles[1], onClick = { tiles[1]?.let { onImageClick(it) } })
+            }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) { ImageTile(item = tiles[2], onClick = { tiles[2]?.let { onImageClick(it) } }) }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) { ImageTile(item = tiles[3], onClick = { tiles[3]?.let { onImageClick(it) } }) }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                HomeImageTile(item = tiles[2], onClick = { tiles[2]?.let { onImageClick(it) } })
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                HomeImageTile(item = tiles[3], onClick = { tiles[3]?.let { onImageClick(it) } })
+            }
         }
     }
 }
 
 @Composable
-fun ImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
-    // Определяем модель: если путь начинается с '/' — это локальный файл, иначе URI
+fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
     val imageModel: Any? = remember(item?.content) {
         val content = item?.content ?: return@remember null
-        if (content.startsWith("/")) {
-            java.io.File(content)
-        } else {
-            content
-        }
+        if (content.startsWith("/")) java.io.File(content) else content
     }
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
+        color = Color(0x771E1B2E),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+        shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (item != null) Modifier.clickable(onClick = onClick) else Modifier
-            )
+            .then(if (item != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         if (item != null && imageModel != null) {
             AsyncImage(
                 model = imageModel,
                 contentDescription = item.tag,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)),
                 contentScale = ContentScale.Crop,
                 error = rememberVectorPainter(Icons.Rounded.Image)
             )
         } else {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.Image,
+                    imageVector = Icons.Rounded.Image,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(24.dp)
+                    tint = Color(0xFF2A2740),
+                    modifier = Modifier.size(32.dp)
                 )
             }
         }
     }
 }
 
-@Composable
-fun DainsleifDialog(
-    responseState: UiState<String>?,
-    onDismiss: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f))
-            .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .clickable(enabled = false, onClick = {})
-                .padding(16.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Дайнслейф",
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = DefaultSc
-                    )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            androidx.compose.material.icons.Icons.Rounded.Close,
-                            contentDescription = "Закрыть",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-
-                when (responseState) {
-                    is UiState.Loading -> {
-                        DainsleifMiniLoader()
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Хранитель ветвей прислушивается...",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp,
-                            fontStyle = FontStyle.Italic
-                        )
-                    }
-                    is UiState.Error -> {
-                        Text(
-                            text = "Дайнслейф сейчас безмолвствует... Попробуйте обратиться к нему позже.",
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    is UiState.Success -> {
-                        Text(
-                            text = "« ${responseState.data} »",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            fontStyle = FontStyle.Italic,
-                            fontFamily = DefaultSc,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 22.sp
-                        )
-                    }
-                    else -> {}
-                }
-            }
-        }
-    }
-}
+// ─── Диалог просмотра образа ───────────────────────────────────────────────
 
 @Composable
 fun ImageDetailDialog(
@@ -734,19 +727,18 @@ fun ImageDetailDialog(
     onDismiss: () -> Unit,
     onEditClick: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        val haptic = LocalHapticFeedback.current
-
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .wrapContentHeight(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f))
+            color = Color(0xFF1E1B2E),
+            border = BorderStroke(1.5.dp, Color(0xFFB5A9EC).copy(alpha = 0.8f))
         ) {
             Column(
                 modifier = Modifier
@@ -755,7 +747,6 @@ fun ImageDetailDialog(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Заголовок с кнопкой закрыть
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -763,39 +754,31 @@ fun ImageDetailDialog(
                 ) {
                     Text(
                         text = "Просмотр образа",
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = Color(0xFFB5A9EC),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = DefaultSc
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(28.dp)
-                    ) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Rounded.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = "Закрыть",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = Color(0xFF9E8FFF)
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
 
                 val imageModel: Any = remember(item.content) {
-                    if (item.content.startsWith("/")) {
-                        java.io.File(item.content)
-                    } else {
-                        item.content
-                    }
+                    if (item.content.startsWith("/")) java.io.File(item.content) else item.content
                 }
 
-                // Изображение с ограниченной высотой, чтобы кнопки всегда оставались видны
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 320.dp),
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
+                    border = BorderStroke(0.5.dp, Color(0xFF2A2740))
                 ) {
                     AsyncImage(
                         model = imageModel,
@@ -813,18 +796,16 @@ fun ImageDetailDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Тег: ",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFF9E8FFF),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "#${item.tag}",
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color(0xFF8C76EC),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -834,14 +815,14 @@ fun ImageDetailDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Описание:",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFF9E8FFF),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = item.description,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = Color(0xFFD4C9FF),
                             fontSize = 14.sp
                         )
                     }
@@ -849,7 +830,7 @@ fun ImageDetailDialog(
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = "Добавлен: ${formatDate(item.createdAt)}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        color = Color(0xFF9E8FFF).copy(alpha = 0.7f),
                         fontSize = 12.sp,
                         fontStyle = FontStyle.Italic
                     )
@@ -857,22 +838,19 @@ fun ImageDetailDialog(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Кнопка перехода в коллекцию для редактирования
                 androidx.compose.material3.Button(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onEditClick()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary
+                        containerColor = Color(0xFF8C76EC)
                     )
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Rounded.Edit,
+                        imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -887,6 +865,8 @@ fun ImageDetailDialog(
         }
     }
 }
+
+// ─── Вспомогательная функция ───────────────────────────────────────────────
 
 fun formatDate(timestamp: Long): String {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
