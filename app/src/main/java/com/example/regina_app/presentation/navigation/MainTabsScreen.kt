@@ -71,6 +71,7 @@ fun SharedTransitionScope.MainTabsScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = androidx.compose.ui.graphics.Color(0xFF12101F),
         bottomBar = {
             BottomNavBar(
                 selectedIndex = pagerState.currentPage,
