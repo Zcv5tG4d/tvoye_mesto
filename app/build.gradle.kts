@@ -77,6 +77,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation("androidx.biometric:biometric-ktx:1.2.0-alpha05")
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+
+    // Landscapist — image loading with Coil3
+    implementation("com.github.skydoves:landscapist-coil3:2.4.7")
+    implementation("com.github.skydoves:landscapist-placeholder:2.4.7")
     implementation(libs.google.ai.edge.aicore)
 
     // Baseline Profile installer — AOT compilation at install time (eliminates JIT warmup)

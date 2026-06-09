@@ -230,7 +230,7 @@ fun EmojiWheelPicker(
             }
 
             // Градиентные маски поверх колеса по краям: от фонового к прозрачному
-            val backgroundThemeColor = MaterialTheme.colorScheme.background
+            val backgroundThemeColor = Color(0xFF1E1B2E)
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier

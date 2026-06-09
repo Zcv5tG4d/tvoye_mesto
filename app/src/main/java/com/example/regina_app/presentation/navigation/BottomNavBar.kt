@@ -2,11 +2,9 @@ package com.example.regina_app.presentation.navigation
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
@@ -14,7 +12,6 @@ import com.example.regina_app.util.scaleOnPress
 
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,11 +35,11 @@ fun BottomNavBar(
     onTabSelected: (Int) -> Unit
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
+        color = Color(0xFF1E1B2E),
+        shape = RoundedCornerShape(36.dp),
+        shadowElevation = 8.dp,
         modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
             .navigationBarsPadding()
             .fillMaxWidth()
     ) {
@@ -55,7 +52,7 @@ fun BottomNavBar(
             navScreens.forEachIndexed { index, screen ->
                 val selected = index == selectedIndex
                 val interactionSource = remember { MutableInteractionSource() }
-                
+
                 NavigationBarItem(
                     selected = selected,
                     onClick = { onTabSelected(index) },
@@ -69,9 +66,9 @@ fun BottomNavBar(
                     alwaysShowLabel = false,
                     interactionSource = interactionSource,
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.secondary,
-                        indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        selectedIconColor = Color.White,
+                        indicatorColor = Color(0xFF8C76EC).copy(alpha = 0.25f),
+                        unselectedIconColor = Color(0xFF9E8FFF).copy(alpha = 0.6f)
                     )
                 )
             }
