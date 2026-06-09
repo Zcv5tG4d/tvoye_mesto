@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,17 +142,17 @@ fun EmojiWheelPicker(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(112.dp),
+            .height(84.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(74.dp),
+                .height(56.dp),
             contentAlignment = Alignment.Center
         ) {
-            val sidePadding = maxWidth / 2 - 32.dp
+            val sidePadding = maxWidth / 2 - 25.dp
 
             // LazyRow для колеса
             LazyRow(
@@ -174,7 +175,7 @@ fun EmojiWheelPicker(
                     // Рендерим эмодзи с динамическим масштабом и прозрачностью на GPU
                     Box(
                         modifier = Modifier
-                            .size(64.dp)
+                            .size(50.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -187,7 +188,6 @@ fun EmojiWheelPicker(
                                 val layoutInfo = listState.layoutInfo
                                 val visibleItems = layoutInfo.visibleItemsInfo
                                 
-                                // Высокопроизводительный поиск элемента без выделения объектов-итераторов (zero-allocation)
                                 var matchedItem: androidx.compose.foundation.lazy.LazyListItemInfo? = null
                                 for (i in 0 until visibleItems.size) {
                                     val item = visibleItems[i]
@@ -199,8 +199,8 @@ fun EmojiWheelPicker(
                                 
                                 if (matchedItem == null) {
                                     alpha = 0.2f
-                                    scaleX = 0.5f
-                                    scaleY = 0.5f
+                                    scaleX = 0.6f
+                                    scaleY = 0.6f
                                 } else {
                                     val containerCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
                                     val itemCenter = matchedItem.offset + matchedItem.size / 2
@@ -210,8 +210,7 @@ fun EmojiWheelPicker(
 
                                     val fraction = (1f - (distanceFromCenter / maxDistance).coerceIn(0f, 1f))
                                     
-                                    // Плавная непрерывная интерполяция скейла и альфы вместо дискретных шагов
-                                    val scale = 0.5f + 0.5f * fraction
+                                    val scale = 0.6f + 0.4f * fraction
                                     val computedAlpha = 0.2f + 0.8f * fraction
                                     
                                     alpha = computedAlpha
@@ -223,14 +222,14 @@ fun EmojiWheelPicker(
                     ) {
                         Text(
                             text = emojiItem.emoji,
-                            fontSize = 38.sp // Фиксированный базовый размер, масштабируемый GPU без перерисовок
+                            fontSize = 28.sp // Фиксированный базовый размер, масштабируемый GPU
                         )
                     }
                 }
             }
 
             // Градиентные маски поверх колеса по краям: от фонового к прозрачному
-            val backgroundThemeColor = Color(0xFF1E1B2E)
+            val backgroundThemeColor = Color(0xFF241E50).copy(alpha = 0.6f)
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
@@ -255,16 +254,16 @@ fun EmojiWheelPicker(
                 )
             }
 
-            // Тонкое бирюзовое кольцо для выделения центрального эмодзи
+            // Тонкое кольцо для выделения центрального эмодзи
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
-                    .border(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.4f), CircleShape)
+                    .border(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.3f), CircleShape)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
         // Подпись выбранного состояния
         val activeItem = entries[centerIndex.coerceIn(0, totalEntries - 1)]
@@ -277,10 +276,10 @@ fun EmojiWheelPicker(
         ) { labelText ->
             Text(
                 text = labelText,
-                color = Color(0xFFD4B8E8),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = DefaultSc
+                color = Color(0xFFBBAEEE), // TextPurple
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Light,
+                fontFamily = FontFamily.SansSerif
             )
         }
     }

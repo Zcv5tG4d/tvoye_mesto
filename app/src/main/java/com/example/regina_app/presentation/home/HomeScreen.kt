@@ -3,6 +3,7 @@ package com.example.regina_app.presentation.home
 import android.os.Build
 import com.example.regina_app.domain.model.MoodPoint
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,7 +102,13 @@ import java.util.Locale
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.AnimatedVisibilityScope
+private val CardBg      = Color(0x50241E50)   // полупрозрачный тёмно-фиолетовый
+private val CardBorder  = Color(0x40FFFFFF)   // белая рамка с прозрачностью
+private val TextPurple  = Color(0xFFBBAEEE)   // светло-лиловый текст
+private val PinkAccent  = Color(0xFFC0335A)   // розово-красный акцент (кнопка «←»)
+private val NavBg       = Color(0x70241E50)   // фон нижней навбары
+private val ActiveCircle= Color(0x90504090)   // кружок активной иконки
+
 
 @OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -261,273 +269,235 @@ fun SharedTransitionScope.Frame1(
     onWeeklyPointSelected: (MoodPoint) -> Unit,
     onNavigate: (String) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .background(
-                color = Color(0xFFFFFFFF),
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Фоновая картинка (чистый космический фон)
+        Image(
+            painter = painterResource(id = R.drawable.celestial_background),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Контентная колонка поверх фона
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(36.dp))
+
+            WelcomeHeader(
+                animatedVisibilityScope = animatedVisibilityScope,
+                onAskDainsleif = onAskDainsleif
             )
-    ) {
-        Box {
-            // Фоновое изображение
-            Image(
-                painter = painterResource(id = R.drawable.celestial_background),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize()
+            Spacer(modifier = Modifier.height(24.dp))
+
+            MoodBlock(
+                selectedEmojiIndex = selectedEmojiIndex,
+                onEmojiSelect = onEmojiSelect
             )
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Полупрозрачный оверлей чтобы текст читался
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(Color(0xAA0D0A1B))
+            MarkRow(
+                onMoodSave = onMoodSave,
+                onMoodDelete = onMoodDelete
             )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .clip(shape = RoundedCornerShape(40.dp))
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp, top = 8.dp)
-                ) {
-            // ─── Заголовок ───────────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures { change, _ -> change.consume() }
-                    }
-            ) {
-                // Кнопка Дайнслейфа — справа, не трогаем
-                var buttonPosition by remember { mutableStateOf(Offset.Zero) }
-                androidx.compose.material3.IconButton(
-                    onClick = { onAskDainsleif(buttonPosition.x, buttonPosition.y) },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                            boundsTransform = { _, _ ->
-                                androidx.compose.animation.core.tween(
-                                    durationMillis = 800,
-                                    easing = androidx.compose.animation.core.FastOutSlowInEasing
-                                )
-                            }
-                        )
-                        .size(40.dp)
-                        .onGloballyPositioned { coordinates ->
-                            val pos = coordinates.positionInWindow()
-                            buttonPosition = Offset(
-                                pos.x + coordinates.size.width / 2f,
-                                pos.y + coordinates.size.height / 2f
-                            )
-                        }
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFFFF007F),
-                                    Color(0xFF7B1FA2),
-                                    Color(0xFF00E5FF)
-                                )
-                            )
-                        )
-                        .border(BorderStroke(1.dp, Color(0xFFFFD700).copy(alpha = 0.8f)), CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Спросить Дайнслейфа",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Центрированный заголовок
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "добро пожаловать в",
-                        color = Color(0xFFD4C9FF).copy(alpha = 0.6f),
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Light,
-                        fontSize = 13.sp,
-                        letterSpacing = 0.08.em,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        // Левая светящаяся искра
-                        Text(
-                            text = "✦",
-                            color = Color(0xFFD4C9FF),
-                            fontSize = 24.sp,
-                            modifier = Modifier.graphicsLayer { rotationZ = -15f },
-                            style = androidx.compose.ui.text.TextStyle(
-                                shadow = androidx.compose.ui.graphics.Shadow(
-                                    color = Color(0xFF8C76EC),
-                                    blurRadius = 16f
-                                )
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "твоё место",
-                            color = Color(0xFFD4C9FF),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.ExtraLight,
-                            fontSize = 32.sp,
-                            letterSpacing = 0.02.em,
-                            textAlign = TextAlign.Center,
-                            style = androidx.compose.ui.text.TextStyle(
-                                shadow = androidx.compose.ui.graphics.Shadow(
-                                    color = Color(0xFF8C76EC).copy(alpha = 0.8f),
-                                    blurRadius = 20f
-                                )
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        // Правая светящаяся искра
-                        Text(
-                            text = "✦",
-                            color = Color(0xFFD4C9FF),
-                            fontSize = 16.sp,
-                            modifier = Modifier.graphicsLayer { rotationZ = 15f },
-                            style = androidx.compose.ui.text.TextStyle(
-                                shadow = androidx.compose.ui.graphics.Shadow(
-                                    color = Color(0xFF8C76EC),
-                                    blurRadius = 12f
-                                )
-                            )
-                        )
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ─── Emoji-пикер в glassmorphism-контейнере ──────────────────
-            Surface(
-                color = Color(0x771E1B2E),
-                shape = RoundedCornerShape(28.dp),
-                border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
-                shadowElevation = 4.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                EmojiWheelPicker(
-                    selectedIndex = selectedEmojiIndex,
-                    onSelect = onEmojiSelect
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // ─── Кнопки «отметить» и «удалить» ──────────────────────────
-            Row(
+            // График настроения внутри PillCard
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(120.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(CardBg)
+                    .border(1.dp, CardBorder, RoundedCornerShape(28.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Surface(
-                    color = Color(0x77252237),
-                    shape = RoundedCornerShape(23.dp),
-                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                        .clickable { onMoodSave() }
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            text = "отметить",
-                            color = Color(0xFFD4C9FF),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Light,
-                            fontFamily = FontFamily.SansSerif,
-                            letterSpacing = 0.04.em
-                        )
-                    }
-                }
-
-                Surface(
-                    color = Color(0xFF8F3D68).copy(alpha = 0.85f),
-                    shape = RoundedCornerShape(23.dp),
-                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.2f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clickable { onMoodDelete() }
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowBack,
-                            contentDescription = "Удалить отметку",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    MoodChart(
+                        points = state.weeklyMood,
+                        onPointSelected = onWeeklyPointSelected,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // ─── График настроения за неделю ─────────────────────────────
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Surface(
-                    color = Color(0x771E1B2E),
-                    shape = RoundedCornerShape(28.dp),
-                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                    ) {
-                        MoodChart(
-                            points = state.weeklyMood,
-                            onPointSelected = onWeeklyPointSelected,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // ─── Последняя мысль / запись ─────────────────────────────────
             HomeLatestSection(
                 lastItem = state.lastItem,
                 onNavigate = onNavigate
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // ─── Сетка образов 2×2 ───────────────────────────────────────
             HomeImagesSection(
                 images = state.recentImages,
                 onImageClick = onImageClick,
-                modifier = Modifier.height(280.dp)
+                modifier = Modifier.fillMaxWidth()
             )
-                }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+// ── Заголовок «добро пожаловать в / твоё место» ──────────────────────────────
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.WelcomeHeader(
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    onAskDainsleif: (Float, Float) -> Unit
+) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "добро пожаловать в",
+                color = TextPurple,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Light,
+                fontFamily = FontFamily.SansSerif
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(text = "✦", color = TextPurple, fontSize = 34.sp)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "твоё место",
+                    color = Color.White,
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp,
+                    fontFamily = FontFamily.SansSerif
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "✦", color = TextPurple, fontSize = 20.sp)
             }
+        }
+
+        // Кнопка Дайнслейфа в верхнем правом углу
+        var buttonPosition by remember { mutableStateOf(Offset.Zero) }
+        androidx.compose.material3.IconButton(
+            onClick = { onAskDainsleif(buttonPosition.x, buttonPosition.y) },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .sharedBounds(
+                    sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                    boundsTransform = { _, _ ->
+                        androidx.compose.animation.core.tween(
+                            durationMillis = 800,
+                            easing = androidx.compose.animation.core.FastOutSlowInEasing
+                        )
+                    }
+                )
+                .size(40.dp)
+                .onGloballyPositioned { coordinates ->
+                    val pos = coordinates.positionInWindow()
+                    buttonPosition = Offset(
+                        pos.x + coordinates.size.width / 2f,
+                        pos.y + coordinates.size.height / 2f
+                    )
+                }
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFFF007F),
+                            Color(0xFF7B1FA2),
+                            Color(0xFF00E5FF)
+                        )
+                    )
+                )
+                .border(BorderStroke(1.dp, Color(0xFFFFD700).copy(alpha = 0.8f)), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = "Спросить Дайнслейфа",
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+// ── Блок выбора настроения (эмодзи) ──────────────────────────────────────────
+@Composable
+private fun MoodBlock(
+    selectedEmojiIndex: Int,
+    onEmojiSelect: (Int) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(90.dp)
+            .clip(RoundedCornerShape(45.dp))
+            .background(CardBg)
+            .border(1.dp, CardBorder, RoundedCornerShape(45.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        EmojiWheelPicker(
+            selectedIndex = selectedEmojiIndex,
+            onSelect = onEmojiSelect
+        )
+    }
+}
+
+// ── Строка «отметить» + кнопка-стрелка ───────────────────────────────────────
+@Composable
+private fun MarkRow(
+    onMoodSave: () -> Unit,
+    onMoodDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Кнопка-пилюля «отметить»
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(50.dp)
+                .clip(RoundedCornerShape(25.dp))
+                .background(CardBg)
+                .border(1.dp, CardBorder, RoundedCornerShape(25.dp))
+                .clickable { onMoodSave() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "отметить",
+                color = TextPurple,
+                fontSize = 15.sp,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        // Розовая кнопка «←»
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clip(CircleShape)
+                .background(PinkAccent)
+                .clickable { onMoodDelete() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "←",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -542,17 +512,20 @@ fun HomeLatestSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(CardBg)
+            .border(1.dp, CardBorder, RoundedCornerShape(26.dp))
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = "последняя мысль:",
-            color = Color(0xFF9E8FFF).copy(alpha = 0.7f),
+            color = TextPurple,
             fontSize = 13.sp,
             fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Light,
-            letterSpacing = 0.04.em
+            fontWeight = FontWeight.Light
         )
         if (lastItem != null) {
             val route = when (lastItem) {
@@ -561,45 +534,48 @@ fun HomeLatestSection(
                 else -> null
             }
             if (route != null) {
-                Surface(
-                    color = Color(0x77252237),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
-                    shadowElevation = 2.dp,
+                Box(
                     modifier = Modifier
+                        .width(72.dp)
                         .height(28.dp)
-                        .clickable { onNavigate(route) }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x60403870))
+                        .clickable { onNavigate(route) },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    ) {
-                        Text(
-                            text = "перейти",
-                            fontSize = 12.sp,
-                            color = Color(0xFFB5A9EC),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Light
-                        )
-                    }
+                    Text(
+                        text = "перейти",
+                        fontSize = 12.sp,
+                        color = TextPurple,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Normal
+                    )
                 }
             }
+        } else {
+            Box(
+                modifier = Modifier
+                    .width(72.dp)
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0x20FFFFFF))
+            )
         }
     }
 
-    Surface(
-        color = Color(0x771E1B2E),
-        shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
-        shadowElevation = 4.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+    if (lastItem != null) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Surface(
+            color = CardBg,
+            shape = RoundedCornerShape(28.dp),
+            border = BorderStroke(1.dp, CardBorder),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            if (lastItem != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
                 val (label, text) = when (lastItem) {
                     is Thought -> "" to lastItem.text
                     is CollectionItem -> when (lastItem.type) {
@@ -613,7 +589,7 @@ fun HomeLatestSection(
                     if (label.isNotBlank()) {
                         Text(
                             text = label,
-                            color = Color(0xFF8C76EC),
+                            color = TextPurple,
                             fontSize = 11.sp,
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Normal,
@@ -622,7 +598,7 @@ fun HomeLatestSection(
                     }
                     Text(
                         text = text,
-                        color = Color(0xFFD4C9FF),
+                        color = Color.White,
                         fontSize = 14.sp,
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Light,
@@ -630,15 +606,6 @@ fun HomeLatestSection(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            } else {
-                Text(
-                    text = "здесь пока ничего нет...",
-                    color = Color(0xFF9E8FFF).copy(alpha = 0.4f),
-                    fontSize = 14.sp,
-                    fontStyle = FontStyle.Italic,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Light
-                )
             }
         }
     }
@@ -653,30 +620,30 @@ fun HomeImagesSection(
     modifier: Modifier = Modifier
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         val tiles = remember(images) { List(4) { index -> images.getOrNull(index) } }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(1f)) {
                 HomeImageTile(item = tiles[0], onClick = { tiles[0]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(1f)) {
                 HomeImageTile(item = tiles[1], onClick = { tiles[1]?.let { onImageClick(it) } })
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(1f)) {
                 HomeImageTile(item = tiles[2], onClick = { tiles[2]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(1f)) {
                 HomeImageTile(item = tiles[3], onClick = { tiles[3]?.let { onImageClick(it) } })
             }
         }
@@ -690,9 +657,9 @@ fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
         if (content.startsWith("/")) java.io.File(content) else content
     }
     Surface(
-        color = Color(0x771E1B2E),
+        color = CardBg,
         shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.15f)),
+        border = BorderStroke(1.dp, CardBorder),
         shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxSize()
@@ -711,7 +678,7 @@ fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
                 Icon(
                     imageVector = Icons.Rounded.Image,
                     contentDescription = null,
-                    tint = Color(0xFF2A2740),
+                    tint = TextPurple.copy(alpha = 0.3f),
                     modifier = Modifier.size(32.dp)
                 )
             }
