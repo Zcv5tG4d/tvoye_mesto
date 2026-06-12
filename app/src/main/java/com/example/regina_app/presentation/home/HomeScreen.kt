@@ -433,12 +433,11 @@ private fun MarkRow(
                     .clickable { onMoodDelete() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "←",
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 14.sp,
-                    fontFamily = DefaultSc,
-                    fontWeight = FontWeight.Medium
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = "Удалить отметку",
+                    tint = Color(0xFFFF4E7E),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
