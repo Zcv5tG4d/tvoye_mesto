@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -50,39 +50,32 @@ fun BottomNavBar(
             val isSelected = index == selectedIndex
             val interactionSource = remember { MutableInteractionSource() }
 
-            if (index == 2) { // Central button - Edit/Thoughts (Pencil)
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(MainScreenColors.GlassFill, CircleShape)
-                        .scaleOnPress(interactionSource)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = { onTabSelected(index) }
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = screen.icon,
-                        contentDescription = screen.title,
-                        tint = if (isSelected) MainScreenColors.NavActive else MainScreenColors.NavInactive,
-                        modifier = Modifier.size(22.dp),
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .then(
+                        if (isSelected) {
+                            Modifier.background(
+                                color = MainScreenColors.GlassFill,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                        } else {
+                            Modifier
+                        }
                     )
-                }
-            } else {
+                    .scaleOnPress(interactionSource)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = { onTabSelected(index) }
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     imageVector = screen.icon,
                     contentDescription = screen.title,
                     tint = if (isSelected) MainScreenColors.NavActive else MainScreenColors.NavInactive,
-                    modifier = Modifier
-                        .size(28.dp)
-                        .scaleOnPress(interactionSource)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = { onTabSelected(index) }
-                        ),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
