@@ -455,7 +455,7 @@ fun HomeLatestSection(
     val route = when (lastItem) {
         is Thought -> "thoughts"
         is CollectionItem -> "collection?editId=${lastItem.id}"
-        else -> "thoughts"
+        else -> null
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -485,13 +485,19 @@ fun HomeLatestSection(
                         .width(89.dp)
                         .height(30.dp)
                         .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
-                        .clickable { onNavigate(route) },
+                        .then(
+                            if (route != null) {
+                                Modifier.clickable { onNavigate(route) }
+                            } else {
+                                Modifier
+                            }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "·→",
                         fontSize = 16.sp,
-                        color = Color(0xFFE0D9FF),
+                        color = if (route != null) Color(0xFFE0D9FF) else Color(0xFFE0D9FF).copy(alpha = 0.4f),
                         fontFamily = DefaultSc,
                         fontWeight = FontWeight.Medium
                     )
