@@ -452,6 +452,12 @@ fun HomeLatestSection(
     hazeState: HazeState,
     onNavigate: (String) -> Unit
 ) {
+    val route = when (lastItem) {
+        is Thought -> "thoughts"
+        is CollectionItem -> "collection?editId=${lastItem.id}"
+        else -> "thoughts"
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         GlassCard(
             hazeState = hazeState,
@@ -473,38 +479,21 @@ fun HomeLatestSection(
                     fontWeight = FontWeight.Normal,
                     modifier = Modifier.padding(start = 6.dp)
                 )
-                if (lastItem != null) {
-                    val route = when (lastItem) {
-                        is Thought -> "thoughts"
-                        is CollectionItem -> "collection?editId=${lastItem.id}"
-                        else -> null
-                    }
-                    if (route != null) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .width(89.dp)
-                                .height(30.dp)
-                                .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
-                                .clickable { onNavigate(route) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "перейти",
-                                fontSize = 11.sp,
-                                color = MainScreenColors.TextPrimary,
-                                fontFamily = DefaultSc,
-                                fontWeight = FontWeight.Normal
-                            )
-                        }
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .width(89.dp)
-                            .height(30.dp)
-                            .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.GlassFillDark)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(89.dp)
+                        .height(30.dp)
+                        .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
+                        .clickable { onNavigate(route) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "·→",
+                        fontSize = 16.sp,
+                        color = Color(0xFFE0D9FF),
+                        fontFamily = DefaultSc,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
