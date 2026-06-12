@@ -236,7 +236,7 @@ fun SharedTransitionScope.HomeScreen(
                                 selectedEmojiIndex = currentSelectedIndex,
                                 onEmojiSelect = { currentSelectedIndex = it }
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(26.dp))
 
                             MarkRow(
                                 onMoodSave = {
@@ -248,7 +248,7 @@ fun SharedTransitionScope.HomeScreen(
                                     scope.launch { snackbarHostState.showSnackbar("Отметка удалена!") }
                                 }
                             )
-                            Spacer(modifier = Modifier.height(42.dp))
+                            Spacer(modifier = Modifier.height(26.dp))
 
                             HomeLatestSection(
                                 lastItem = state.data.lastItem,
