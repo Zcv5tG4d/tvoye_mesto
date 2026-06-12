@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation("androidx.biometric:biometric-ktx:1.2.0-alpha05")
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+    implementation("dev.chrisbanes.haze:haze:1.3.1")
 
     // Landscapist — image loading with Coil3
     implementation("com.github.skydoves:landscapist-coil3:2.4.7")

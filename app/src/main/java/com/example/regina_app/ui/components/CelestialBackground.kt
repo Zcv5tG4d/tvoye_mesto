@@ -15,6 +15,7 @@ import com.example.regina_app.ui.theme.MainScreenColors
 @Composable
 fun CelestialBackground(
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -34,7 +35,7 @@ fun CelestialBackground(
             painter = painterResource(id = R.drawable.figma_home_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().then(imageModifier)
         )
         content()
     }

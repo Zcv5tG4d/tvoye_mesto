@@ -108,6 +108,8 @@ import com.example.regina_app.ui.components.HeaderSection
 import com.example.regina_app.ui.components.glassSurface
 import com.example.regina_app.ui.components.homeGlassCard
 import com.example.regina_app.ui.components.GlassCard
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 
 @OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -169,7 +171,11 @@ fun SharedTransitionScope.HomeScreen(
                         state.data.selectedMoodIndex?.let { currentSelectedIndex = it }
                     }
 
-                    CelestialBackground {
+                    val hazeState = remember { HazeState() }
+
+                    CelestialBackground(
+                        imageModifier = Modifier.hazeSource(state = hazeState)
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -206,6 +212,7 @@ fun SharedTransitionScope.HomeScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             GlassCard(
+                                hazeState = hazeState,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(129.dp)
@@ -239,6 +246,7 @@ fun SharedTransitionScope.HomeScreen(
 
                             MoodBlock(
                                 selectedEmojiIndex = currentSelectedIndex,
+                                hazeState = hazeState,
                                 onEmojiSelect = { currentSelectedIndex = it }
                             )
                             Spacer(modifier = Modifier.height(26.dp))
@@ -257,6 +265,7 @@ fun SharedTransitionScope.HomeScreen(
 
                             HomeLatestSection(
                                 lastItem = state.data.lastItem,
+                                hazeState = hazeState,
                                 onNavigate = { route ->
                                     when {
                                         route == "thoughts" -> onNavigateToPage(2)
@@ -273,6 +282,7 @@ fun SharedTransitionScope.HomeScreen(
 
                             HomeImagesSection(
                                 images = state.data.recentImages,
+                                hazeState = hazeState,
                                 onImageClick = { selectedImageItem = it },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -362,9 +372,11 @@ private fun SharedTransitionScope.WelcomeHeader(
 @Composable
 private fun MoodBlock(
     selectedEmojiIndex: Int,
+    hazeState: HazeState,
     onEmojiSelect: (Int) -> Unit
 ) {
     GlassCard(
+        hazeState = hazeState,
         modifier = Modifier
             .fillMaxWidth()
             .height(97.dp)
@@ -438,10 +450,12 @@ private fun MarkRow(
 @Composable
 fun HomeLatestSection(
     lastItem: Any?,
+    hazeState: HazeState,
     onNavigate: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         GlassCard(
+            hazeState = hazeState,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(53.dp)
@@ -500,6 +514,7 @@ fun HomeLatestSection(
         if (lastItem != null) {
             Spacer(modifier = Modifier.height(8.dp))
             GlassCard(
+                hazeState = hazeState,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -548,6 +563,7 @@ fun HomeLatestSection(
 @Composable
 fun HomeImagesSection(
     images: List<CollectionItem>,
+    hazeState: HazeState,
     onImageClick: (CollectionItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -562,10 +578,10 @@ fun HomeImagesSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
-                HomeImageTile(item = tiles[0], onClick = { tiles[0]?.let { onImageClick(it) } })
+                HomeImageTile(item = tiles[0], hazeState = hazeState, onClick = { tiles[0]?.let { onImageClick(it) } })
             }
             Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
-                HomeImageTile(item = tiles[1], onClick = { tiles[1]?.let { onImageClick(it) } })
+                HomeImageTile(item = tiles[1], hazeState = hazeState, onClick = { tiles[1]?.let { onImageClick(it) } })
             }
         }
         Row(
@@ -573,22 +589,23 @@ fun HomeImagesSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
-                HomeImageTile(item = tiles[2], onClick = { tiles[2]?.let { onImageClick(it) } })
+                HomeImageTile(item = tiles[2], hazeState = hazeState, onClick = { tiles[2]?.let { onImageClick(it) } })
             }
             Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
-                HomeImageTile(item = tiles[3], onClick = { tiles[3]?.let { onImageClick(it) } })
+                HomeImageTile(item = tiles[3], hazeState = hazeState, onClick = { tiles[3]?.let { onImageClick(it) } })
             }
         }
     }
 }
 
 @Composable
-fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
+fun HomeImageTile(item: CollectionItem?, hazeState: HazeState, onClick: () -> Unit = {}) {
     val imageModel: Any? = remember(item?.content) {
         val content = item?.content ?: return@remember null
         if (content.startsWith("/")) java.io.File(content) else content
     }
     GlassCard(
+        hazeState = hazeState,
         modifier = Modifier
             .fillMaxSize()
             .then(if (item != null) Modifier.clickable(onClick = onClick) else Modifier)
