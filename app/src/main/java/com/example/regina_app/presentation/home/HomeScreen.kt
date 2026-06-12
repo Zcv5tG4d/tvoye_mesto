@@ -107,6 +107,7 @@ import com.example.regina_app.ui.components.CelestialBackground
 import com.example.regina_app.ui.components.HeaderSection
 import com.example.regina_app.ui.components.glassSurface
 import com.example.regina_app.ui.components.homeGlassCard
+import com.example.regina_app.ui.components.GlassCard
 
 
 @OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -204,30 +205,34 @@ fun SharedTransitionScope.HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            Box(
+                            GlassCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(129.dp)
-                                    .homeGlassCard(cornerRadius = 56.dp)
-                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                    MoodChart(
-                                        points = state.data.weeklyMood,
-                                        onPointSelected = { point ->
-                                            scope.launch {
-                                                val label = EmojiScale.entries.find { it.emoji == point.mood }?.label ?: ""
-                                                val ruMonth = when (point.date.monthValue) {
-                                                    1 -> "января"; 2 -> "февраля"; 3 -> "марта"; 4 -> "апреля"
-                                                    5 -> "мая"; 6 -> "июня"; 7 -> "июля"; 8 -> "августа"
-                                                    9 -> "сентября"; 10 -> "октября"; 11 -> "ноября"; 12 -> "декабря"
-                                                    else -> ""
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                                ) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        MoodChart(
+                                            points = state.data.weeklyMood,
+                                            onPointSelected = { point ->
+                                                scope.launch {
+                                                    val label = EmojiScale.entries.find { it.emoji == point.mood }?.label ?: ""
+                                                    val ruMonth = when (point.date.monthValue) {
+                                                        1 -> "января"; 2 -> "февраля"; 3 -> "марта"; 4 -> "апреля"
+                                                        5 -> "мая"; 6 -> "июня"; 7 -> "июля"; 8 -> "августа"
+                                                        9 -> "сентября"; 10 -> "октября"; 11 -> "ноября"; 12 -> "декабря"
+                                                        else -> ""
+                                                    }
+                                                    snackbarHostState.showSnackbar("Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth")
                                                 }
-                                                snackbarHostState.showSnackbar("Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth")
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize()
-                                    )
+                                            },
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                 }
                             }
                             Spacer(modifier = Modifier.height(26.dp))
@@ -359,20 +364,23 @@ private fun MoodBlock(
     selectedEmojiIndex: Int,
     onEmojiSelect: (Int) -> Unit
 ) {
-    Box(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(97.dp)
-            .homeGlassCard(cornerRadius = 49.dp),
-        contentAlignment = Alignment.Center
     ) {
-        EmojiWheelPicker(
-            selectedIndex = selectedEmojiIndex,
-            onSelect = onEmojiSelect,
-            showLabel = true,
-            edgeFadeColor = MainScreenColors.BackgroundDark.copy(alpha = 0.35f),
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            EmojiWheelPicker(
+                selectedIndex = selectedEmojiIndex,
+                onSelect = onEmojiSelect,
+                showLabel = true,
+                edgeFadeColor = MainScreenColors.BackgroundDark.copy(alpha = 0.35f),
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
     }
 }
 
@@ -433,95 +441,102 @@ fun HomeLatestSection(
     onNavigate: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(53.dp)
-                .homeGlassCard(cornerRadius = 49.dp)
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.CenterStart
         ) {
-            Text(
-                text = "последняя мысль:",
-                color = MainScreenColors.TextSecondary.copy(alpha = 0.7f),
-                fontSize = 12.sp,
-                fontFamily = DefaultSc,
-                fontWeight = FontWeight.Normal,
-                modifier = Modifier.padding(start = 6.dp)
-            )
-            if (lastItem != null) {
-                val route = when (lastItem) {
-                    is Thought -> "thoughts"
-                    is CollectionItem -> "collection?editId=${lastItem.id}"
-                    else -> null
-                }
-                if (route != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = "последняя мысль:",
+                    color = MainScreenColors.TextSecondary.copy(alpha = 0.7f),
+                    fontSize = 12.sp,
+                    fontFamily = DefaultSc,
+                    fontWeight = FontWeight.Normal,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+                if (lastItem != null) {
+                    val route = when (lastItem) {
+                        is Thought -> "thoughts"
+                        is CollectionItem -> "collection?editId=${lastItem.id}"
+                        else -> null
+                    }
+                    if (route != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(89.dp)
+                                .height(30.dp)
+                                .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
+                                .clickable { onNavigate(route) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "перейти",
+                                fontSize = 11.sp,
+                                color = MainScreenColors.TextPrimary,
+                                fontFamily = DefaultSc,
+                                fontWeight = FontWeight.Normal
+                            )
+                        }
+                    }
+                } else {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .width(89.dp)
                             .height(30.dp)
-                            .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
-                            .clickable { onNavigate(route) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "перейти",
-                            fontSize = 11.sp,
-                            color = MainScreenColors.TextPrimary,
-                            fontFamily = DefaultSc,
-                            fontWeight = FontWeight.Normal
-                        )
-                    }
+                            .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.GlassFillDark)
+                    )
                 }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(89.dp)
-                        .height(30.dp)
-                        .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.GlassFillDark)
-                )
             }
         }
 
         if (lastItem != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .homeGlassCard(cornerRadius = 28.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                val (label, text) = when (lastItem) {
-                    is Thought -> "" to lastItem.text
-                    is CollectionItem -> when (lastItem.type) {
-                        ItemType.IMAGE -> "образ:" to lastItem.tag
-                        ItemType.MUSIC -> "музыка:" to lastItem.tag
-                        ItemType.QUOTE -> "" to lastItem.content
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    val (label, text) = when (lastItem) {
+                        is Thought -> "" to lastItem.text
+                        is CollectionItem -> when (lastItem.type) {
+                            ItemType.IMAGE -> "образ:" to lastItem.tag
+                            ItemType.MUSIC -> "музыка:" to lastItem.tag
+                            ItemType.QUOTE -> "" to lastItem.content
+                        }
+                        else -> "" to ""
                     }
-                    else -> "" to ""
-                }
-                Column {
-                    if (label.isNotBlank()) {
+                    Column {
+                        if (label.isNotBlank()) {
+                            Text(
+                                text = label,
+                                color = MainScreenColors.TextSecondary,
+                                fontSize = 11.sp,
+                                fontFamily = DefaultSc,
+                                fontWeight = FontWeight.Normal,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
                         Text(
-                            text = label,
-                            color = MainScreenColors.TextSecondary,
-                            fontSize = 11.sp,
+                            text = text,
+                            color = MainScreenColors.TextPrimary,
+                            fontSize = 14.sp,
                             fontFamily = DefaultSc,
-                            fontWeight = FontWeight.Normal,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            fontWeight = FontWeight.Light,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = text,
-                        color = MainScreenColors.TextPrimary,
-                        fontSize = 14.sp,
-                        fontFamily = DefaultSc,
-                        fontWeight = FontWeight.Light,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -573,17 +588,16 @@ fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
         val content = item?.content ?: return@remember null
         if (content.startsWith("/")) java.io.File(content) else content
     }
-    Box(
+    GlassCard(
         modifier = Modifier
             .fillMaxSize()
-            .homeGlassCard(cornerRadius = 57.dp)
             .then(if (item != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         if (item != null && imageModel != null) {
             AsyncImage(
                 model = imageModel,
                 contentDescription = item.tag,
-                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(57.dp)),
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Crop,
                 error = rememberVectorPainter(Icons.Rounded.Image)
             )
