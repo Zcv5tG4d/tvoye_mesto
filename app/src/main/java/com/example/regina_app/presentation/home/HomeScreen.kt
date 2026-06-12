@@ -369,7 +369,7 @@ private fun MoodBlock(
         EmojiWheelPicker(
             selectedIndex = selectedEmojiIndex,
             onSelect = onEmojiSelect,
-            showLabel = false,
+            showLabel = true,
             edgeFadeColor = MainScreenColors.BackgroundDark.copy(alpha = 0.35f),
             modifier = Modifier.padding(horizontal = 8.dp)
         )
