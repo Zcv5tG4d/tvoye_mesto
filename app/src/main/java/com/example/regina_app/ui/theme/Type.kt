@@ -15,6 +15,12 @@ val DefaultSc = FontFamily(
     Font(R.font.default_sc, FontWeight.Medium)
 )
 
+val Comfortaa = FontFamily(
+    Font(R.font.comfortaa, FontWeight.Normal),
+    Font(R.font.comfortaa, FontWeight.Medium),
+    Font(R.font.comfortaa, FontWeight.Bold),
+)
+
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = DefaultSc,

@@ -31,7 +31,7 @@ fun CelestialBackground(
             )
     ) {
         Image(
-            painter = painterResource(id = R.drawable.celestial_background),
+            painter = painterResource(id = R.drawable.figma_home_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()

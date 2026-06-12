@@ -25,6 +25,18 @@ fun Modifier.glassSurface(
         .border(1.dp, borderColor, shape)
 }
 
+/** Карточка главного экрана — glassmorphism по Figma Frame 1. */
+fun Modifier.homeGlassCard(
+    cornerRadius: Dp = 49.dp,
+    fillColor: Color = MainScreenColors.GlassFill,
+): Modifier {
+    val shape = RoundedCornerShape(cornerRadius)
+    return this
+        .clip(shape)
+        .background(fillColor)
+        .border(0.5.dp, MainScreenColors.GlassBorder.copy(alpha = 0.35f), shape)
+}
+
 // Для blur-эффекта за стеклом (API 31+)
 @Composable
 fun Modifier.glassBlur(radius: Dp = 15.dp): Modifier {

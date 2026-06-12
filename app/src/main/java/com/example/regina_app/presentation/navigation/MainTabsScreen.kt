@@ -22,7 +22,9 @@ import com.example.regina_app.presentation.home.HomeScreen
 import com.example.regina_app.presentation.moodchart.MoodChartScreen
 import com.example.regina_app.presentation.settings.SettingsScreen
 import com.example.regina_app.presentation.thoughts.ThoughtsScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 import com.example.regina_app.ui.theme.MainScreenColors
 
@@ -39,10 +41,24 @@ fun SharedTransitionScope.MainTabsScreen(
     // 5 pages: Home (0), Collection (1), Thoughts (2), MoodChart (3), Settings (4)
     val pagerState = rememberPagerState(pageCount = { 5 })
 
-    // Internal mutable state for editCollectionId so it can be changed at runtime
     var activeEditCollectionId by remember { mutableStateOf(editCollectionId) }
+    var tabsWarmedUp by remember { mutableStateOf(false) }
 
-    // Auto-scroll to tab if editCollectionId or initialTab is provided
+    // Прогрев всех вкладок под сплэшем — первое переключение без фриза.
+    LaunchedEffect(Unit) {
+        delay(350)
+        val homePage = pagerState.currentPage
+        for (page in 0 until 5) {
+            if (page != homePage) {
+                pagerState.scrollToPage(page)
+                yield()
+                delay(32)
+            }
+        }
+        pagerState.scrollToPage(homePage)
+        tabsWarmedUp = true
+    }
+
     LaunchedEffect(editCollectionId, initialTab) {
         if (editCollectionId != null) {
             activeEditCollectionId = editCollectionId
@@ -52,18 +68,15 @@ fun SharedTransitionScope.MainTabsScreen(
         }
     }
 
-    // Helper to navigate to collection and optionally open an item for editing
     val navigateToCollection: (Long?) -> Unit = { id ->
         activeEditCollectionId = id
         coroutineScope.launch { pagerState.animateScrollToPage(1) }
     }
 
-    // Helper to navigate to any page by index
     val navigateToPage: (Int) -> Unit = { index ->
         coroutineScope.launch {
             val distance = kotlin.math.abs(pagerState.currentPage - index)
             if (distance > 1) {
-                // Если прыжок через несколько страниц — мгновенно, без анимации-пролистывания
                 pagerState.scrollToPage(index)
             } else {
                 pagerState.animateScrollToPage(index)
@@ -87,9 +100,7 @@ fun SharedTransitionScope.MainTabsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             userScrollEnabled = true,
-            // beyondViewportPageCount = 1: предкомпонуем соседние страницы (на 1 влево/вправо).
-            // Это гарантирует, что соседний экран уже измерен и скомпонован, что убирает лаги при свайпе.
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = if (tabsWarmedUp) 1 else 0,
             key = { page -> page }
         ) { page ->
             when (page) {

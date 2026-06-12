@@ -106,6 +106,7 @@ import com.example.regina_app.ui.theme.MainScreenColors
 import com.example.regina_app.ui.components.CelestialBackground
 import com.example.regina_app.ui.components.HeaderSection
 import com.example.regina_app.ui.components.glassSurface
+import com.example.regina_app.ui.components.homeGlassCard
 
 
 @OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -167,65 +168,112 @@ fun SharedTransitionScope.HomeScreen(
                         state.data.selectedMoodIndex?.let { currentSelectedIndex = it }
                     }
 
-                    Frame1(
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        state = state.data,
-                        selectedEmojiIndex = currentSelectedIndex,
-                        onEmojiSelect = { currentSelectedIndex = it },
-                        onMoodSave = {
-                            viewModel.onMoodSelected(currentSelectedIndex)
-                            scope.launch { snackbarHostState.showSnackbar("Настроение отмечено!") }
-                        },
-                        onMoodDelete = {
-                            viewModel.deleteTodayMood()
-                            scope.launch { snackbarHostState.showSnackbar("Отметка удалена!") }
-                        },
-                        onAskDainsleif = { x, y ->
-                            val lastItemText = when (val item = state.data.lastItem) {
-                                is Thought -> item.text
-                                is CollectionItem -> when (item.type) {
-                                    ItemType.IMAGE -> {
-                                        val tagText = if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""
-                                        val descText = if (item.description.isNotBlank()) " и описанием: \"${item.description}\"" else ""
-                                        "Добавлен новый образ$tagText$descText"
+                    CelestialBackground {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Spacer(modifier = Modifier.height(36.dp))
+
+                            WelcomeHeader(
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                onAskDainsleif = { x, y ->
+                                    val lastItemText = when (val item = state.data.lastItem) {
+                                        is Thought -> item.text
+                                        is CollectionItem -> when (item.type) {
+                                            ItemType.IMAGE -> {
+                                                val tagText = if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""
+                                                val descText = if (item.description.isNotBlank()) " и описанием: \"${item.description}\"" else ""
+                                                "Добавлен новый образ$tagText$descText"
+                                            }
+                                            ItemType.QUOTE -> "Добавлена новая цитата: \"${item.content}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
+                                            ItemType.MUSIC -> "Добавлена новая музыка: \"${item.description}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
+                                        }
+                                        else -> ""
                                     }
-                                    ItemType.QUOTE -> "Добавлена новая цитата: \"${item.content}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
-                                    ItemType.MUSIC -> "Добавлена новая музыка: \"${item.description}\"${if (item.tag.isNotBlank()) " с тегом: #${item.tag}" else ""}"
+                                    val lastMoodLabel = state.data.selectedMoodIndex?.let {
+                                        EmojiScale.entries.getOrNull(it - 1)?.label
+                                    } ?: ""
+                                    val encodedText = android.net.Uri.encode(lastItemText)
+                                    val encodedMood = android.net.Uri.encode(lastMoodLabel)
+                                    navController.navigate("dainsleif_chat?context=$encodedText&mood=$encodedMood&originX=$x&originY=$y")
                                 }
-                                else -> ""
-                            }
-                            val lastMoodLabel = state.data.selectedMoodIndex?.let {
-                                EmojiScale.entries.getOrNull(it - 1)?.label
-                            } ?: ""
-                            val encodedText = android.net.Uri.encode(lastItemText)
-                            val encodedMood = android.net.Uri.encode(lastMoodLabel)
-                            navController.navigate("dainsleif_chat?context=$encodedText&mood=$encodedMood&originX=$x&originY=$y")
-                        },
-                        onImageClick = { selectedImageItem = it },
-                        onWeeklyPointSelected = { point ->
-                            scope.launch {
-                                val label = EmojiScale.entries.find { it.emoji == point.mood }?.label ?: ""
-                                val ruMonth = when (point.date.monthValue) {
-                                    1 -> "января"; 2 -> "февраля"; 3 -> "марта"; 4 -> "апреля"
-                                    5 -> "мая"; 6 -> "июня"; 7 -> "июля"; 8 -> "августа"
-                                    9 -> "сентября"; 10 -> "октября"; 11 -> "ноября"; 12 -> "декабря"
-                                    else -> ""
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(129.dp)
+                                    .homeGlassCard(cornerRadius = 56.dp)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    MoodChart(
+                                        points = state.data.weeklyMood,
+                                        onPointSelected = { point ->
+                                            scope.launch {
+                                                val label = EmojiScale.entries.find { it.emoji == point.mood }?.label ?: ""
+                                                val ruMonth = when (point.date.monthValue) {
+                                                    1 -> "января"; 2 -> "февраля"; 3 -> "марта"; 4 -> "апреля"
+                                                    5 -> "мая"; 6 -> "июня"; 7 -> "июля"; 8 -> "августа"
+                                                    9 -> "сентября"; 10 -> "октября"; 11 -> "ноября"; 12 -> "декабря"
+                                                    else -> ""
+                                                }
+                                                snackbarHostState.showSnackbar("Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth")
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 }
-                                snackbarHostState.showSnackbar("Настроение ${point.mood} ($label): ${point.date.dayOfMonth} $ruMonth")
                             }
-                        },
-                        onNavigate = { route ->
-                            when {
-                                route == "thoughts" -> onNavigateToPage(2)
-                                route.startsWith("collection?editId=") -> {
-                                    val id = route.removePrefix("collection?editId=").toLongOrNull()
-                                    onNavigateToCollection(id)
+                            Spacer(modifier = Modifier.height(26.dp))
+
+                            MoodBlock(
+                                selectedEmojiIndex = currentSelectedIndex,
+                                onEmojiSelect = { currentSelectedIndex = it }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            MarkRow(
+                                onMoodSave = {
+                                    viewModel.onMoodSelected(currentSelectedIndex)
+                                    scope.launch { snackbarHostState.showSnackbar("Настроение отмечено!") }
+                                },
+                                onMoodDelete = {
+                                    viewModel.deleteTodayMood()
+                                    scope.launch { snackbarHostState.showSnackbar("Отметка удалена!") }
                                 }
-                                route == "collection" -> onNavigateToCollection(null)
-                                else -> navController.navigate(route)
-                            }
+                            )
+                            Spacer(modifier = Modifier.height(42.dp))
+
+                            HomeLatestSection(
+                                lastItem = state.data.lastItem,
+                                onNavigate = { route ->
+                                    when {
+                                        route == "thoughts" -> onNavigateToPage(2)
+                                        route.startsWith("collection?editId=") -> {
+                                            val id = route.removePrefix("collection?editId=").toLongOrNull()
+                                            onNavigateToCollection(id)
+                                        }
+                                        route == "collection" -> onNavigateToCollection(null)
+                                        else -> navController.navigate(route)
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(29.dp))
+
+                            HomeImagesSection(
+                                images = state.data.recentImages,
+                                onImageClick = { selectedImageItem = it },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
                         }
-                    )
+                    }
                 }
                 is UiState.Error -> {}
                 is UiState.Loading -> {}
@@ -251,85 +299,6 @@ fun SharedTransitionScope.HomeScreen(
     }
 }
 
-// ─── Frame1 — новый дизайн-контейнер со всей логикой старого экрана ──────────
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun SharedTransitionScope.Frame1(
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    state: HomeState,
-    selectedEmojiIndex: Int,
-    onEmojiSelect: (Int) -> Unit,
-    onMoodSave: () -> Unit,
-    onMoodDelete: () -> Unit,
-    onAskDainsleif: (Float, Float) -> Unit,
-    onImageClick: (CollectionItem) -> Unit,
-    onWeeklyPointSelected: (MoodPoint) -> Unit,
-    onNavigate: (String) -> Unit
-) {
-    CelestialBackground {
-        // Контентная колонка поверх фона
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(48.dp))
-
-            WelcomeHeader(
-                animatedVisibilityScope = animatedVisibilityScope,
-                onAskDainsleif = onAskDainsleif
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-
-            MoodBlock(
-                selectedEmojiIndex = selectedEmojiIndex,
-                onEmojiSelect = onEmojiSelect
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            MarkRow(
-                onMoodSave = onMoodSave,
-                onMoodDelete = onMoodDelete
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // График настроения внутри LargeFeatureCard
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .glassSurface(cornerRadius = 32.dp)
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-            ) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    MoodChart(
-                        points = state.weeklyMood,
-                        onPointSelected = onWeeklyPointSelected,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            HomeLatestSection(
-                lastItem = state.lastItem,
-                onNavigate = onNavigate
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            HomeImagesSection(
-                images = state.recentImages,
-                onImageClick = onImageClick,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.WelcomeHeader(
@@ -339,12 +308,11 @@ private fun SharedTransitionScope.WelcomeHeader(
     Box(modifier = Modifier.fillMaxWidth()) {
         HeaderSection()
 
-        // Кнопка Дайнслейфа в верхнем правом углу
         var buttonPosition by remember { mutableStateOf(Offset.Zero) }
         androidx.compose.material3.IconButton(
             onClick = { onAskDainsleif(buttonPosition.x, buttonPosition.y) },
             modifier = Modifier
-                .align(Alignment.CenterEnd)
+                .align(Alignment.TopEnd)
                 .sharedBounds(
                     sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -356,7 +324,7 @@ private fun SharedTransitionScope.WelcomeHeader(
                         )
                     }
                 )
-                .size(40.dp)
+                .size(36.dp)
                 .onGloballyPositioned { coordinates ->
                     val pos = coordinates.positionInWindow()
                     buttonPosition = Offset(
@@ -368,19 +336,18 @@ private fun SharedTransitionScope.WelcomeHeader(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFFF007F),
-                            Color(0xFF7B1FA2),
-                            Color(0xFF00E5FF)
+                            MainScreenColors.TitleGlow.copy(alpha = 0.85f),
+                            MainScreenColors.TitlePurple.copy(alpha = 0.6f),
                         )
                     )
                 )
-                .border(BorderStroke(1.dp, Color(0xFFFFD700).copy(alpha = 0.8f)), CircleShape)
+                .border(BorderStroke(1.dp, MainScreenColors.GlassBorder), CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = "Спросить Дайнслейфа",
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
+                tint = Color.White.copy(alpha = 0.95f),
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -395,13 +362,16 @@ private fun MoodBlock(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .glassSurface(cornerRadius = 28.dp),
+            .height(97.dp)
+            .homeGlassCard(cornerRadius = 49.dp),
         contentAlignment = Alignment.Center
     ) {
         EmojiWheelPicker(
             selectedIndex = selectedEmojiIndex,
-            onSelect = onEmojiSelect
+            onSelect = onEmojiSelect,
+            showLabel = false,
+            edgeFadeColor = MainScreenColors.BackgroundDark.copy(alpha = 0.35f),
+            modifier = Modifier.padding(horizontal = 8.dp)
         )
     }
 }
@@ -412,44 +382,45 @@ private fun MarkRow(
     onMoodSave: () -> Unit,
     onMoodDelete: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .glassSurface(cornerRadius = 24.dp)
-            .clickable { onMoodSave() }
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = "отметить",
-            color = MainScreenColors.TextPrimary,
-            fontSize = 15.sp,
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 18.dp)
-        )
-
-        // Кнопка-стрелка справа
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(64.dp)
-                .height(36.dp)
-                .background(
-                    color = MainScreenColors.AccentButton,
-                    shape = RoundedCornerShape(18.dp),
-                )
-                .clickable { onMoodDelete() },
-            contentAlignment = Alignment.Center
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "←",
-                color = MainScreenColors.TextPrimary,
-                fontSize = 18.sp,
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(32.dp)
+                    .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.MarkBarFill)
+                    .clickable { onMoodSave() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "отметить",
+                    color = MainScreenColors.TextPrimary,
+                    fontSize = 12.sp,
+                    fontFamily = DefaultSc,
+                    fontWeight = FontWeight.Normal
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(50.dp)
+                    .height(32.dp)
+                    .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.MoodPillPink)
+                    .clickable { onMoodDelete() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "←",
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 14.sp,
+                    fontFamily = DefaultSc,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
@@ -461,101 +432,97 @@ fun HomeLatestSection(
     lastItem: Any?,
     onNavigate: (String) -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .glassSurface(cornerRadius = 24.dp)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = "последняя мысль:",
-            color = MainScreenColors.TextSecondary,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Light,
-            modifier = Modifier.padding(start = 18.dp)
-        )
-        if (lastItem != null) {
-            val route = when (lastItem) {
-                is Thought -> "thoughts"
-                is CollectionItem -> "collection?editId=${lastItem.id}"
-                else -> null
-            }
-            if (route != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(80.dp)
-                        .height(36.dp)
-                        .background(
-                            color = MainScreenColors.GlassFill,
-                            shape = RoundedCornerShape(18.dp),
-                        )
-                        .clickable { onNavigate(route) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "перейти",
-                        fontSize = 12.sp,
-                        color = MainScreenColors.TextPrimary,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Normal
-                    )
-                }
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(80.dp)
-                    .height(36.dp)
-                    .background(
-                        color = MainScreenColors.GlassFillDark,
-                        shape = RoundedCornerShape(18.dp),
-                    )
-            )
-        }
-    }
-
-    if (lastItem != null) {
-        Spacer(modifier = Modifier.height(10.dp))
+    Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassSurface(cornerRadius = 28.dp)
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .height(53.dp)
+                .homeGlassCard(cornerRadius = 49.dp)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.CenterStart
         ) {
-            val (label, text) = when (lastItem) {
-                is Thought -> "" to lastItem.text
-                is CollectionItem -> when (lastItem.type) {
-                    ItemType.IMAGE -> "образ:" to lastItem.tag
-                    ItemType.MUSIC -> "музыка:" to lastItem.tag
-                    ItemType.QUOTE -> "" to lastItem.content
+            Text(
+                text = "последняя мысль:",
+                color = MainScreenColors.TextSecondary.copy(alpha = 0.7f),
+                fontSize = 12.sp,
+                fontFamily = DefaultSc,
+                fontWeight = FontWeight.Normal,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+            if (lastItem != null) {
+                val route = when (lastItem) {
+                    is Thought -> "thoughts"
+                    is CollectionItem -> "collection?editId=${lastItem.id}"
+                    else -> null
                 }
-                else -> "" to ""
+                if (route != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(89.dp)
+                            .height(30.dp)
+                            .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
+                            .clickable { onNavigate(route) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "перейти",
+                            fontSize = 11.sp,
+                            color = MainScreenColors.TextPrimary,
+                            fontFamily = DefaultSc,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(89.dp)
+                        .height(30.dp)
+                        .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.GlassFillDark)
+                )
             }
-            Column {
-                if (label.isNotBlank()) {
+        }
+
+        if (lastItem != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .homeGlassCard(cornerRadius = 28.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                val (label, text) = when (lastItem) {
+                    is Thought -> "" to lastItem.text
+                    is CollectionItem -> when (lastItem.type) {
+                        ItemType.IMAGE -> "образ:" to lastItem.tag
+                        ItemType.MUSIC -> "музыка:" to lastItem.tag
+                        ItemType.QUOTE -> "" to lastItem.content
+                    }
+                    else -> "" to ""
+                }
+                Column {
+                    if (label.isNotBlank()) {
+                        Text(
+                            text = label,
+                            color = MainScreenColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = DefaultSc,
+                            fontWeight = FontWeight.Normal,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
                     Text(
-                        text = label,
-                        color = MainScreenColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Normal,
-                        modifier = Modifier.padding(bottom = 2.dp)
+                        text = text,
+                        color = MainScreenColors.TextPrimary,
+                        fontSize = 14.sp,
+                        fontFamily = DefaultSc,
+                        fontWeight = FontWeight.Light,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = text,
-                    color = MainScreenColors.TextPrimary,
-                    fontSize = 14.sp,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Light,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
@@ -570,30 +537,30 @@ fun HomeImagesSection(
     modifier: Modifier = Modifier
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         val tiles = remember(images) { List(4) { index -> images.getOrNull(index) } }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).aspectRatio(1.6f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
                 HomeImageTile(item = tiles[0], onClick = { tiles[0]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).aspectRatio(1.6f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
                 HomeImageTile(item = tiles[1], onClick = { tiles[1]?.let { onImageClick(it) } })
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).aspectRatio(1.6f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
                 HomeImageTile(item = tiles[2], onClick = { tiles[2]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).aspectRatio(1.6f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
                 HomeImageTile(item = tiles[3], onClick = { tiles[3]?.let { onImageClick(it) } })
             }
         }
@@ -609,14 +576,14 @@ fun HomeImageTile(item: CollectionItem?, onClick: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .glassSurface(cornerRadius = 24.dp)
+            .homeGlassCard(cornerRadius = 57.dp)
             .then(if (item != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         if (item != null && imageModel != null) {
             AsyncImage(
                 model = imageModel,
                 contentDescription = item.tag,
-                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(57.dp)),
                 contentScale = ContentScale.Crop,
                 error = rememberVectorPainter(Icons.Rounded.Image)
             )

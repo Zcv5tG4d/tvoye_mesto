@@ -40,18 +40,10 @@ fun MoodChart(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(
-            text = "настроение за неделю",
-            color = androidx.compose.ui.graphics.Color(0xFF9E8FFF).copy(alpha = 0.8f),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-
         AndroidView(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(76.dp),
+                .height(100.dp),
             factory = { context ->
                 LineChart(context).apply {
                     layoutParams = ViewGroup.LayoutParams(
