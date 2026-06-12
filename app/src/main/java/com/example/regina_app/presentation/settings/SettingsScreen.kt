@@ -67,6 +67,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import com.example.regina_app.BuildConfig
 import com.example.regina_app.domain.repository.LocalModelStatus
+import com.example.regina_app.ui.theme.DefaultSc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,7 +139,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
             .verticalScroll(rememberScrollState())
     ) {
         Header()
@@ -172,28 +173,28 @@ fun SettingsScreen(
             icon = Icons.Default.FileDownload,
             title = "Экспорт мыслей",
             subtitle = "Сохранить в .txt файл",
-            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFFBBAEEE)) },
             onClick = { createDocumentLauncher.launch("thoughts_export.txt") }
         )
         SettingsItem(
             icon = Icons.Default.FileDownload,
             title = "Резервная копия (Экспорт)",
             subtitle = "Экспортировать БД и образы в .zip",
-            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFFBBAEEE)) },
             onClick = { backupLauncher.launch("regina_backup.zip") }
         )
         SettingsItem(
             icon = Icons.Default.Refresh,
             title = "Восстановить из копии (Импорт)",
             subtitle = "Импортировать данные из .zip файла",
-            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFFBBAEEE)) },
             onClick = { restoreLauncher.launch("application/zip") }
         )
         SettingsItem(
             icon = Icons.Default.DeleteForever,
             title = "Очистить данные",
             subtitle = "Удалить все записи",
-            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) },
+            trailing = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color(0xFFBBAEEE)) },
             onClick = { showClearDialog = true }
         )
 
@@ -317,9 +318,10 @@ fun Header() {
             }
     ) {
         Text(
-            text = "настройки",
+            text = "настройки ✦",
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 20.sp,
+            fontFamily = DefaultSc,
             modifier = Modifier.padding(16.dp)
         )
     }
@@ -426,10 +428,19 @@ fun ApiKeySection(
                     Icon(
                         imageVector = if (keyVisible) Icons.Default.VisibilityOff
                                       else Icons.Default.Visibility,
-                        contentDescription = if (keyVisible) "Скрыть ключ" else "Показать ключ"
+                        contentDescription = if (keyVisible) "Скрыть ключ" else "Показать ключ",
+                        tint = Color(0xFFBBAEEE)
                     )
                 }
             },
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFFB5A9EC),
+                unfocusedBorderColor = Color(0xFF6B5FA0).copy(alpha = 0.6f),
+                focusedLabelColor = Color(0xFFEFDFFF),
+                unfocusedLabelColor = Color(0xFFBBAEEE).copy(alpha = 0.8f),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 

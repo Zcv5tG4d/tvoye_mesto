@@ -144,17 +144,17 @@ fun EmojiWheelPicker(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(84.dp),
+            .height(72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(48.dp),
             contentAlignment = Alignment.Center
         ) {
-            val sidePadding = maxWidth / 2 - 25.dp
+            val sidePadding = maxWidth / 2 - 22.dp
 
             // LazyRow для колеса
             LazyRow(
@@ -177,7 +177,7 @@ fun EmojiWheelPicker(
                     // Рендерим эмодзи с динамическим масштабом и прозрачностью на GPU
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(42.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -224,42 +224,18 @@ fun EmojiWheelPicker(
                     ) {
                         Text(
                             text = emojiItem.emoji,
-                            fontSize = 28.sp // Фиксированный базовый размер, масштабируемый GPU
+                            fontSize = 24.sp // Фиксированный базовый размер, масштабируемый GPU
                         )
                     }
                 }
             }
 
-            // Градиентные маски поверх колеса по краям: от фонового к прозрачному
-            val backgroundThemeColor = edgeFadeColor
-            Row(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(backgroundThemeColor, Color.Transparent)
-                            )
-                        )
-                )
-                Spacer(modifier = Modifier.weight(2f))
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, backgroundThemeColor)
-                            )
-                        )
-                )
-            }
+
 
             // Тонкое кольцо для выделения центрального эмодзи
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .border(1.dp, Color(0xFFB5A9EC).copy(alpha = 0.3f), CircleShape)
             )

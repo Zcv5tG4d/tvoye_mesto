@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -108,6 +109,7 @@ import com.example.regina_app.ui.components.HeaderSection
 import com.example.regina_app.ui.components.glassSurface
 import com.example.regina_app.ui.components.homeGlassCard
 import com.example.regina_app.ui.components.GlassCard
+import com.example.regina_app.ui.components.LocalHazeState
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 
@@ -171,20 +173,35 @@ fun SharedTransitionScope.HomeScreen(
                         state.data.selectedMoodIndex?.let { currentSelectedIndex = it }
                     }
 
-                    val hazeState = remember { HazeState() }
+                    val hazeState = LocalHazeState.current
 
-                    CelestialBackground(
-                        imageModifier = Modifier.hazeSource(state = hazeState)
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
                     ) {
+                        val needsScroll = maxHeight < 630.dp
+
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 22.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .then(
+                                    if (needsScroll) {
+                                        Modifier.verticalScroll(rememberScrollState())
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(
+                                    horizontal = 22.dp,
+                                    vertical = if (needsScroll) 16.dp else 24.dp
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = if (needsScroll) {
+                                Arrangement.spacedBy(12.dp)
+                            } else {
+                                Arrangement.SpaceBetween
+                            }
                         ) {
-                            Spacer(modifier = Modifier.height(36.dp))
-
                             WelcomeHeader(
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 onAskDainsleif = { x, y ->
@@ -209,18 +226,17 @@ fun SharedTransitionScope.HomeScreen(
                                     navController.navigate("dainsleif_chat?context=$encodedText&mood=$encodedMood&originX=$x&originY=$y")
                                 }
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
 
                             GlassCard(
                                 hazeState = hazeState,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(129.dp)
+                                    .height(112.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                         MoodChart(
@@ -242,14 +258,12 @@ fun SharedTransitionScope.HomeScreen(
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(26.dp))
 
                             MoodBlock(
                                 selectedEmojiIndex = currentSelectedIndex,
                                 hazeState = hazeState,
                                 onEmojiSelect = { currentSelectedIndex = it }
                             )
-                            Spacer(modifier = Modifier.height(26.dp))
 
                             MarkRow(
                                 onMoodSave = {
@@ -261,7 +275,6 @@ fun SharedTransitionScope.HomeScreen(
                                     scope.launch { snackbarHostState.showSnackbar("Отметка удалена!") }
                                 }
                             )
-                            Spacer(modifier = Modifier.height(26.dp))
 
                             HomeLatestSection(
                                 lastItem = state.data.lastItem,
@@ -278,7 +291,6 @@ fun SharedTransitionScope.HomeScreen(
                                     }
                                 }
                             )
-                            Spacer(modifier = Modifier.height(29.dp))
 
                             HomeImagesSection(
                                 images = state.data.recentImages,
@@ -286,7 +298,6 @@ fun SharedTransitionScope.HomeScreen(
                                 onImageClick = { selectedImageItem = it },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Spacer(modifier = Modifier.height(20.dp))
                         }
                     }
                 }
@@ -379,7 +390,7 @@ private fun MoodBlock(
         hazeState = hazeState,
         modifier = Modifier
             .fillMaxWidth()
-            .height(97.dp)
+            .height(80.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -458,32 +469,31 @@ fun HomeLatestSection(
         else -> null
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        GlassCard(
-            hazeState = hazeState,
+    GlassCard(
+        hazeState = hazeState,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(53.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.CenterStart
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "последняя мысль:",
                     color = MainScreenColors.TextSecondary.copy(alpha = 0.7f),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontFamily = DefaultSc,
-                    fontWeight = FontWeight.Normal,
-                    modifier = Modifier.padding(start = 6.dp)
+                    fontWeight = FontWeight.Normal
                 )
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(89.dp)
-                        .height(30.dp)
+                        .width(64.dp)
+                        .height(24.dp)
                         .homeGlassCard(cornerRadius = 49.dp, fillColor = MainScreenColors.ActionPillFill)
                         .then(
                             if (route != null) {
@@ -496,57 +506,56 @@ fun HomeLatestSection(
                 ) {
                     Text(
                         text = "·→",
-                        fontSize = 16.sp,
+                        fontSize = 14.sp,
                         color = if (route != null) Color(0xFFE0D9FF) else Color(0xFFE0D9FF).copy(alpha = 0.4f),
                         fontFamily = DefaultSc,
                         fontWeight = FontWeight.Medium
                     )
                 }
             }
-        }
 
-        if (lastItem != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            GlassCard(
-                hazeState = hazeState,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    val (label, text) = when (lastItem) {
-                        is Thought -> "" to lastItem.text
-                        is CollectionItem -> when (lastItem.type) {
-                            ItemType.IMAGE -> "образ:" to lastItem.tag
-                            ItemType.MUSIC -> "музыка:" to lastItem.tag
-                            ItemType.QUOTE -> "" to lastItem.content
-                        }
-                        else -> "" to ""
+            if (lastItem != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val (label, text) = when (lastItem) {
+                    is Thought -> "" to lastItem.text
+                    is CollectionItem -> when (lastItem.type) {
+                        ItemType.IMAGE -> "образ:" to lastItem.tag
+                        ItemType.MUSIC -> "музыка:" to lastItem.tag
+                        ItemType.QUOTE -> "" to lastItem.content
                     }
-                    Column {
-                        if (label.isNotBlank()) {
-                            Text(
-                                text = label,
-                                color = MainScreenColors.TextSecondary,
-                                fontSize = 11.sp,
-                                fontFamily = DefaultSc,
-                                fontWeight = FontWeight.Normal,
-                                modifier = Modifier.padding(bottom = 2.dp)
-                            )
-                        }
+                    else -> "" to ""
+                }
+                Column {
+                    if (label.isNotBlank()) {
                         Text(
-                            text = text,
-                            color = MainScreenColors.TextPrimary,
-                            fontSize = 14.sp,
+                            text = label,
+                            color = MainScreenColors.TextSecondary,
+                            fontSize = 10.sp,
                             fontFamily = DefaultSc,
-                            fontWeight = FontWeight.Light,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            fontWeight = FontWeight.Normal,
+                            modifier = Modifier.padding(bottom = 1.dp)
                         )
                     }
+                    Text(
+                        text = text,
+                        color = MainScreenColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontFamily = DefaultSc,
+                        fontWeight = FontWeight.Light,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+            } else {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "нет мыслей за сегодня",
+                    color = MainScreenColors.TextSecondary.copy(alpha = 0.5f),
+                    fontSize = 13.sp,
+                    fontFamily = DefaultSc,
+                    fontWeight = FontWeight.Light,
+                    fontStyle = FontStyle.Italic
+                )
             }
         }
     }
@@ -562,30 +571,30 @@ fun HomeImagesSection(
     modifier: Modifier = Modifier
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         val tiles = remember(images) { List(4) { index -> images.getOrNull(index) } }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 100f)) {
                 HomeImageTile(item = tiles[0], hazeState = hazeState, onClick = { tiles[0]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 100f)) {
                 HomeImageTile(item = tiles[1], hazeState = hazeState, onClick = { tiles[1]?.let { onImageClick(it) } })
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 100f)) {
                 HomeImageTile(item = tiles[2], hazeState = hazeState, onClick = { tiles[2]?.let { onImageClick(it) } })
             }
-            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 138f)) {
+            Box(modifier = Modifier.weight(1f).aspectRatio(194f / 100f)) {
                 HomeImageTile(item = tiles[3], hazeState = hazeState, onClick = { tiles[3]?.let { onImageClick(it) } })
             }
         }

@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.ViewGroup
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,7 +44,7 @@ fun MoodChart(
         AndroidView(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp),
+                .fillMaxHeight(),
             factory = { context ->
                 LineChart(context).apply {
                     layoutParams = ViewGroup.LayoutParams(

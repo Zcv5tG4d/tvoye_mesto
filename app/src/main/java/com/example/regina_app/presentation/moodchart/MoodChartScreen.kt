@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +72,10 @@ import com.example.regina_app.domain.model.EmojiScale
 import com.example.regina_app.domain.model.MoodEntry
 import com.example.regina_app.domain.model.MoodPoint
 import com.example.regina_app.presentation.components.EmojiMarkerView
+import com.example.regina_app.ui.components.GlassCard
+import com.example.regina_app.ui.components.glassSurface
+import com.example.regina_app.ui.components.LocalHazeState
+import com.example.regina_app.ui.theme.MainScreenColors
 import com.example.regina_app.ui.theme.DefaultSc
 import com.example.regina_app.util.LoadingView
 import com.github.mikephil.charting.charts.LineChart
@@ -97,6 +102,7 @@ fun MoodChartScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var chartRendered by remember { mutableStateOf(false) }
+    val hazeState = LocalHazeState.current
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         viewModel.selectDate(java.time.LocalDate.now())
@@ -108,34 +114,73 @@ fun MoodChartScreen(
         topBar = {
             Column(
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Color.Transparent)
             ) {
                 Text(
-                    text = "график настроения",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-                    color = MaterialTheme.colorScheme.secondary
+                    text = "статистика ✦",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 20.sp,
+                    fontFamily = DefaultSc,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                 )
                 TabRow(
                     selectedTabIndex = uiState.tabType.ordinal,
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    indicator = {},
+                    divider = {},
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .glassSurface(cornerRadius = 24.dp)
                 ) {
                     Tab(
                         selected = uiState.tabType == TabType.MONTH,
                         onClick = { viewModel.setTabType(TabType.MONTH) },
-                        text = { Text("Месяц", style = MaterialTheme.typography.titleMedium) }
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(24.dp))
+                            .then(
+                                if (uiState.tabType == TabType.MONTH) {
+                                    Modifier.background(MainScreenColors.GlassFill)
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        text = {
+                            Text(
+                                "Месяц",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (uiState.tabType == TabType.MONTH) MainScreenColors.TextPrimary else MainScreenColors.TextSecondary,
+                                fontFamily = DefaultSc
+                            )
+                        }
                     )
                     Tab(
                         selected = uiState.tabType == TabType.DAY,
                         onClick = { viewModel.setTabType(TabType.DAY) },
-                        text = { Text("День", style = MaterialTheme.typography.titleMedium) }
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(24.dp))
+                            .then(
+                                if (uiState.tabType == TabType.DAY) {
+                                    Modifier.background(MainScreenColors.GlassFill)
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        text = {
+                            Text(
+                                "День",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (uiState.tabType == TabType.DAY) MainScreenColors.TextPrimary else MainScreenColors.TextSecondary,
+                                fontFamily = DefaultSc
+                            )
+                        }
                     )
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = Color.Transparent
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -153,31 +198,47 @@ fun MoodChartScreen(
                     when (uiState.tabType) {
                         TabType.MONTH -> {
                             if (uiState.monthlyPoints.isEmpty()) {
-                                Box(
+                                GlassCard(
+                                    hazeState = hazeState,
+                                    cornerRadius = 24.dp,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(300.dp),
-                                    contentAlignment = Alignment.Center
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "\uD83D\uDCC5", // 📅
-                                            fontSize = 48.sp,
-                                            modifier = Modifier.padding(bottom = 16.dp)
-                                        )
-                                        Text(
-                                            text = "Нет данных за последние 30 дней",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(300.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = "\uD83D\uDCC5", // 📅
+                                                fontSize = 48.sp,
+                                                modifier = Modifier.padding(bottom = 16.dp)
+                                            )
+                                            Text(
+                                                text = "Нет данных за последние 30 дней",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MainScreenColors.TextSecondary
+                                            )
+                                        }
                                     }
                                 }
                             } else {
                                 if (chartRendered) {
-                                    MoodMonthChart(
-                                        points = uiState.monthlyPoints,
-                                        onPointSelected = { viewModel.selectMonthlyPoint(it) }
-                                    )
+                                    GlassCard(
+                                        hazeState = hazeState,
+                                        cornerRadius = 24.dp,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    ) {
+                                        MoodMonthChart(
+                                            points = uiState.monthlyPoints,
+                                            onPointSelected = { viewModel.selectMonthlyPoint(it) }
+                                        )
+                                    }
                                 } else {
                                     LoadingView()
                                 }
@@ -196,7 +257,7 @@ fun MoodChartScreen(
                                     Icon(
                                         imageVector = Icons.Default.ChevronLeft,
                                         contentDescription = "Предыдущий день",
-                                        tint = MaterialTheme.colorScheme.onSurface
+                                        tint = MainScreenColors.TextPrimary
                                     )
                                 }
                                 
@@ -208,7 +269,7 @@ fun MoodChartScreen(
                                 
                                 TextButton(
                                     onClick = { showDatePicker = true },
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MainScreenColors.TitlePurple)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CalendarToday,
@@ -219,7 +280,8 @@ fun MoodChartScreen(
                                     Text(
                                         text = dateString,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = DefaultSc
                                     )
                                 }
                                 
@@ -234,7 +296,7 @@ fun MoodChartScreen(
                                     Icon(
                                         imageVector = Icons.Default.ChevronRight,
                                         contentDescription = "Следующий день",
-                                        tint = if (isToday) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurface
+                                        tint = if (isToday) MainScreenColors.TextSecondary.copy(alpha = 0.3f) else MainScreenColors.TextPrimary
                                     )
                                 }
                                 
@@ -266,13 +328,12 @@ fun MoodChartScreen(
                                         CompositionLocalProvider(
                                             LocalConfiguration provides newConfiguration
                                         ) {
-                                            Surface(
+                                            GlassCard(
+                                                hazeState = hazeState,
+                                                cornerRadius = 28.dp,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp),
-                                                shape = RoundedCornerShape(28.dp),
-                                                color = MaterialTheme.colorScheme.surface,
-                                                tonalElevation = 6.dp
+                                                    .padding(horizontal = 16.dp)
                                             ) {
                                                 Column(modifier = Modifier.padding(12.dp)) {
                                                     DatePicker(
@@ -282,7 +343,7 @@ fun MoodChartScreen(
                                                                 text = "Выберите дату",
                                                                 fontFamily = DefaultSc,
                                                                 fontSize = 12.sp,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                color = MainScreenColors.TextSecondary,
                                                                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)
                                                             )
                                                         },
@@ -316,31 +377,47 @@ fun MoodChartScreen(
                             }
 
                             if (uiState.dailyEntries.isEmpty()) {
-                                Box(
+                                GlassCard(
+                                    hazeState = hazeState,
+                                    cornerRadius = 24.dp,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(300.dp),
-                                    contentAlignment = Alignment.Center
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "\uD83D\uDE36", // 😶
-                                            fontSize = 48.sp,
-                                            modifier = Modifier.padding(bottom = 16.dp)
-                                        )
-                                        Text(
-                                            text = "Нет отметок за этот день",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(300.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = "\uD83D\uDE36", // 😶
+                                                fontSize = 48.sp,
+                                                modifier = Modifier.padding(bottom = 16.dp)
+                                            )
+                                            Text(
+                                                text = "Нет отметок за этот день",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MainScreenColors.TextSecondary
+                                            )
+                                        }
                                     }
                                 }
                             } else {
                                 if (chartRendered) {
-                                    MoodDayChart(
-                                        entries = uiState.dailyEntries,
-                                        onEntrySelected = { viewModel.selectDailyEntry(it) }
-                                    )
+                                    GlassCard(
+                                        hazeState = hazeState,
+                                        cornerRadius = 24.dp,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    ) {
+                                        MoodDayChart(
+                                            entries = uiState.dailyEntries,
+                                            onEntrySelected = { viewModel.selectDailyEntry(it) }
+                                        )
+                                    }
                                 } else {
                                     LoadingView()
                                 }
@@ -362,13 +439,10 @@ fun MoodChartScreen(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp)
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                GlassCard(
+                    hazeState = hazeState,
+                    cornerRadius = 24.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(modifier = Modifier.padding(20.dp)) {
                         IconButton(
@@ -378,7 +452,7 @@ fun MoodChartScreen(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Закрыть",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MainScreenColors.TextPrimary
                             )
                         }
 
@@ -402,7 +476,7 @@ fun MoodChartScreen(
                                     text = dateStr,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MainScreenColors.TextPrimary
                                 )
                                 
                                 Row(
@@ -423,7 +497,7 @@ fun MoodChartScreen(
                                         Text(
                                             text = String.format(Locale.US, "Средняя оценка: %.1f / 10", avgVal),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                            color = MainScreenColors.TextSecondary
                                         )
                                     }
                                 }
@@ -445,7 +519,7 @@ fun MoodChartScreen(
                                     text = "$dateStr в $timeStr",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MainScreenColors.TextPrimary
                                 )
                                 
                                 Row(
@@ -466,7 +540,7 @@ fun MoodChartScreen(
                                         Text(
                                             text = "Оценка: ${entry.emojiIndex} / 10",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                            color = MainScreenColors.TextSecondary
                                         )
                                     }
                                 }
@@ -554,9 +628,9 @@ fun MoodMonthChart(
             }
         },
         update = { chart ->
-            val axisColorArgb = onSurfaceColor.copy(alpha = 0.6f).toArgb()
-            val gridColorArgb = onSurfaceColor.copy(alpha = 0.1f).toArgb()
-            val axisLineColorArgb = onSurfaceColor.copy(alpha = 0.2f).toArgb()
+            val axisColorArgb = Color.White.copy(alpha = 0.6f).toArgb()
+            val gridColorArgb = Color.White.copy(alpha = 0.1f).toArgb()
+            val axisLineColorArgb = Color.White.copy(alpha = 0.2f).toArgb()
 
             chart.xAxis.apply {
                 axisLineColor = axisLineColorArgb
@@ -690,9 +764,9 @@ fun MoodDayChart(
             }
         },
         update = { chart ->
-            val axisColorArgb = onSurfaceColor.copy(alpha = 0.6f).toArgb()
-            val gridColorArgb = onSurfaceColor.copy(alpha = 0.1f).toArgb()
-            val axisLineColorArgb = onSurfaceColor.copy(alpha = 0.2f).toArgb()
+            val axisColorArgb = Color.White.copy(alpha = 0.6f).toArgb()
+            val gridColorArgb = Color.White.copy(alpha = 0.1f).toArgb()
+            val axisLineColorArgb = Color.White.copy(alpha = 0.2f).toArgb()
 
             chart.xAxis.apply {
                 axisLineColor = axisLineColorArgb

@@ -25,6 +25,9 @@ import com.example.regina_app.presentation.thoughts.ThoughtsScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.regina_app.ui.components.LocalHazeState
+import dev.chrisbanes.haze.HazeState
 
 import com.example.regina_app.ui.theme.MainScreenColors
 
@@ -43,6 +46,7 @@ fun SharedTransitionScope.MainTabsScreen(
 
     var activeEditCollectionId by remember { mutableStateOf(editCollectionId) }
     var tabsWarmedUp by remember { mutableStateOf(false) }
+    val hazeState = remember { HazeState() }
 
     // Прогрев всех вкладок под сплэшем — первое переключение без фриза.
     LaunchedEffect(Unit) {
@@ -84,16 +88,22 @@ fun SharedTransitionScope.MainTabsScreen(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MainScreenColors.BackgroundDark,
-        bottomBar = {
-            BottomNavBar(
-                selectedIndex = pagerState.currentPage,
-                onTabSelected = { index -> navigateToPage(index) }
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+            com.example.regina_app.ui.components.CelestialBackground(
+                modifier = Modifier.fillMaxSize(),
+                hazeState = hazeState
             )
-        }
-    ) { innerPadding ->
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                bottomBar = {
+                    BottomNavBar(
+                        selectedIndex = pagerState.currentPage,
+                        onTabSelected = { index -> navigateToPage(index) }
+                    )
+                }
+            ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -138,6 +148,8 @@ fun SharedTransitionScope.MainTabsScreen(
                     SettingsScreen()
                 }
             }
+        }
+    }
         }
     }
 }

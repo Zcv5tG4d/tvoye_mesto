@@ -11,12 +11,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.regina_app.R
 import com.example.regina_app.ui.theme.MainScreenColors
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun CelestialBackground(
     modifier: Modifier = Modifier,
-    imageModifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    hazeState: HazeState? = null
 ) {
     Box(
         modifier = modifier
@@ -30,13 +31,13 @@ fun CelestialBackground(
                     )
                 )
             )
+            .then(if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier)
     ) {
         Image(
             painter = painterResource(id = R.drawable.figma_home_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().then(imageModifier)
+            modifier = Modifier.fillMaxSize()
         )
-        content()
     }
 }

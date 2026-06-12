@@ -87,7 +87,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -116,6 +115,9 @@ import com.example.regina_app.util.EmptyStateView
 import com.example.regina_app.util.DainsleifMiniLoader
 import com.example.regina_app.util.UiState
 import com.example.regina_app.util.ShimmerSkeletonList
+import com.example.regina_app.ui.components.LocalHazeState
+import com.example.regina_app.ui.components.GlassCard
+import com.example.regina_app.ui.components.glassSurface
 
 
 import kotlinx.coroutines.launch
@@ -214,7 +216,7 @@ fun CollectionScreen(
         state = pullToRefreshState,
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
         indicator = {
             val fraction = pullToRefreshState.distanceFraction
             if (isRefreshing || fraction > 0f) {
@@ -855,7 +857,7 @@ fun Header(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "коллекция",
+                    text = "коллекция ✦",
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 20.sp,
                     fontFamily = DefaultSc
@@ -1047,20 +1049,42 @@ fun FilterRow(
 
         items(filters) { tag ->
             val isActive = selectedTags.contains(tag)
-            Surface(
-                modifier = Modifier.clickable {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onTagSelected(tag)
-                },
-                shape = CircleShape,
-                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Text(
-                    text = tag,
-                    color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    fontSize = 14.sp
-                )
+            val hazeState = LocalHazeState.current
+            
+            if (isActive) {
+                Surface(
+                    modifier = Modifier.clickable {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onTagSelected(tag)
+                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary
+                ) {
+                    Text(
+                        text = tag,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        fontSize = 14.sp
+                    )
+                }
+            } else {
+                com.example.regina_app.ui.components.GlassCard(
+                    hazeState = hazeState,
+                    cornerRadius = 49.dp,
+                    modifier = Modifier.clickable {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onTagSelected(tag)
+                    }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = tag,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
             }
         }
     }
@@ -1076,27 +1100,25 @@ fun QuoteCard(
     val primaryColor = MaterialTheme.colorScheme.primary
     val uriHandler = LocalUriHandler.current
     val extractedUrl = remember(item.content) { findUrl(item.content) }
-    val border = when {
-        isActiveHighlight -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isHighlighted -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-        else -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+    val hazeState = LocalHazeState.current
+    val borderBrush = when {
+        isActiveHighlight -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
+        isHighlighted -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        else -> null
     }
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = border,
+    val borderWidth = when {
+        isActiveHighlight -> 2.dp
+        isHighlighted -> 1.dp
+        else -> 1.5.dp
+    }
+    GlassCard(
+        hazeState = hazeState,
+        cornerRadius = 16.dp,
+        borderBrush = borderBrush,
+        borderWidth = borderWidth,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .drawBehind {
-                drawLine(
-                    color = primaryColor,
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, size.height),
-                    strokeWidth = 2.dp.toPx()
-                )
-            }
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
             Text(
@@ -1156,15 +1178,22 @@ fun ImageTile(
             item.content
         }
     }
-    val border = when {
-        isActiveHighlight -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isHighlighted -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-        else -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+    val hazeState = LocalHazeState.current
+    val borderBrush = when {
+        isActiveHighlight -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
+        isHighlighted -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        else -> null
     }
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        border = border,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    val borderWidth = when {
+        isActiveHighlight -> 2.dp
+        isHighlighted -> 1.dp
+        else -> 1.5.dp
+    }
+    GlassCard(
+        hazeState = hazeState,
+        cornerRadius = 16.dp,
+        borderBrush = borderBrush,
+        borderWidth = borderWidth,
         modifier = Modifier.fillMaxWidth().height(200.dp).clickable { onClick() }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -1230,27 +1259,25 @@ fun MusicCard(
 ) {
     val accentColor = Color(0xFFBB86FC)
     val uriHandler = LocalUriHandler.current
-    val border = when {
-        isActiveHighlight -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isHighlighted -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-        else -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+    val hazeState = LocalHazeState.current
+    val borderBrush = when {
+        isActiveHighlight -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
+        isHighlighted -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        else -> null
     }
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = border,
+    val borderWidth = when {
+        isActiveHighlight -> 2.dp
+        isHighlighted -> 1.dp
+        else -> 1.5.dp
+    }
+    GlassCard(
+        hazeState = hazeState,
+        cornerRadius = 16.dp,
+        borderBrush = borderBrush,
+        borderWidth = borderWidth,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .drawBehind {
-                drawLine(
-                    color = accentColor,
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, size.height),
-                    strokeWidth = 2.dp.toPx()
-                )
-            }
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1328,13 +1355,33 @@ fun AddItemDialog(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        dragHandle = null
     ) {
-        Column(
+        val hazeState = LocalHazeState.current
+        GlassCard(
+            hazeState = hazeState,
+            cornerRadius = 24.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "добавить в коллекцию",
                 color = MaterialTheme.colorScheme.secondary,
@@ -1389,8 +1436,15 @@ fun AddItemDialog(
                         value = content,
                         onValueChange = { content = it },
                         label = { Text("текст цитаты") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        minLines = 2,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                     val extractedUrl = remember(content) { findUrl(content) }
                     if (extractedUrl != null) {
@@ -1431,8 +1485,15 @@ fun AddItemDialog(
                             onValueChange = { description = it },
                             label = { Text("описание образа") },
                             placeholder = { Text("что значит для тебя...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 2
+                            modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                            minLines = 2,
+                            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            )
                         )
                     }
                 }
@@ -1442,8 +1503,15 @@ fun AddItemDialog(
                         onValueChange = { content = it },
                         label = { Text("ссылка на аудио") },
                         placeholder = { Text("https://...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        singleLine = true,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TextField(
@@ -1451,8 +1519,15 @@ fun AddItemDialog(
                         onValueChange = { description = it },
                         label = { Text("заметка о песне") },
                         placeholder = { Text("о чём она для тебя...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        minLines = 2,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                 }
             }
@@ -1462,8 +1537,15 @@ fun AddItemDialog(
                 value = tag,
                 onValueChange = { tag = it },
                 label = { Text("тег") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                singleLine = true,
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                )
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -1499,6 +1581,7 @@ fun AddItemDialog(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1517,13 +1600,33 @@ fun EditItemDialog(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        dragHandle = null
     ) {
-        Column(
+        val hazeState = LocalHazeState.current
+        GlassCard(
+            hazeState = hazeState,
+            cornerRadius = 24.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             // Заголовок с иконкой типа
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1556,8 +1659,15 @@ fun EditItemDialog(
                         value = content,
                         onValueChange = { content = it },
                         label = { Text("текст цитаты") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        minLines = 3,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                     val extractedUrl = remember(content) { findUrl(content) }
                     if (extractedUrl != null) {
@@ -1651,8 +1761,15 @@ fun EditItemDialog(
                                         onValueChange = { description = it },
                                         label = { Text("описание образа") },
                                         placeholder = { Text("что значит для тебя...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minLines = 3
+                                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                                        minLines = 3,
+                                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                                            focusedContainerColor = Color.Transparent,
+                                            unfocusedContainerColor = Color.Transparent,
+                                            disabledContainerColor = Color.Transparent,
+                                            focusedIndicatorColor = Color.Transparent,
+                                            unfocusedIndicatorColor = Color.Transparent
+                                        )
                                     )
                                     val extractedUrl = remember(description) { findUrl(description) }
                                     val contentUrl = remember(content) { findUrl(content) }
@@ -1672,8 +1789,15 @@ fun EditItemDialog(
                         onValueChange = { content = it },
                         label = { Text("ссылка на аудио") },
                         placeholder = { Text("https://...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        singleLine = true,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                     if (content.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1706,8 +1830,15 @@ fun EditItemDialog(
                         onValueChange = { description = it },
                         label = { Text("заметка о песне") },
                         placeholder = { Text("о чём она для тебя...", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
+                        modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                        minLines = 2,
+                        colors = androidx.compose.material3.TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
                 }
             }
@@ -1717,8 +1848,15 @@ fun EditItemDialog(
                 value = tag,
                 onValueChange = { tag = it },
                 label = { Text("тег") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
+                singleLine = true,
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                )
             )
 
             // Дата создания
@@ -1789,6 +1927,7 @@ fun EditItemDialog(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
     }
 }
 
@@ -1986,10 +2125,10 @@ fun CollageCard(
     val imagesCount = remember(collage.items) { collage.items.count { it.type == ItemType.IMAGE } }
     val musicCount = remember(collage.items) { collage.items.count { it.type == ItemType.MUSIC } }
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    val hazeState = LocalHazeState.current
+    GlassCard(
+        hazeState = hazeState,
+        cornerRadius = 20.dp,
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }

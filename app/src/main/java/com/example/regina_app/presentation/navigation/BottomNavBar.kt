@@ -17,10 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.example.regina_app.ui.components.glassSurface
+import com.example.regina_app.ui.components.LocalHazeState
 import com.example.regina_app.ui.theme.MainScreenColors
 import com.example.regina_app.util.scaleOnPress
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 
 private val navScreens = listOf(
     Screen.Home,
@@ -35,12 +41,26 @@ fun BottomNavBar(
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit
 ) {
+    val hazeState = LocalHazeState.current
     Row(
         modifier = Modifier
             .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
             .navigationBarsPadding()
             .fillMaxWidth()
             .height(64.dp)
+            .clip(RoundedCornerShape(32.dp))
+            .hazeEffect(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = Color.Transparent,
+                    tints = listOf(
+                        HazeTint(Color(0xFFD5CAFF).copy(alpha = 0.05f)),
+                        HazeTint(Color.White.copy(alpha = 0.02f))
+                    ),
+                    blurRadius = 120.dp,
+                    noiseFactor = 0f
+                )
+            )
             .glassSurface(cornerRadius = 32.dp)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

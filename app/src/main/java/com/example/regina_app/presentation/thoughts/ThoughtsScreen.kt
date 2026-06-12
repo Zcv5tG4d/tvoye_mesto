@@ -108,6 +108,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.example.regina_app.ui.theme.DefaultSc
+import com.example.regina_app.ui.components.LocalHazeState
+import com.example.regina_app.ui.components.GlassCard
+import com.example.regina_app.ui.components.glassSurface
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -184,7 +187,7 @@ fun ThoughtsScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
@@ -784,7 +787,7 @@ fun ThoughtsHeader(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "мысли",
+                    text = "мысли ✦",
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 20.sp,
                     fontFamily = DefaultSc
@@ -904,16 +907,23 @@ fun NoteCard(
     onAskDainsleif: () -> Unit,
     onClick: () -> Unit
 ) {
-    val border = when {
-        isActiveHighlight -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        isHighlighted -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-        else -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
+    val hazeState = LocalHazeState.current
+    val borderBrush = when {
+        isActiveHighlight -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary)
+        isHighlighted -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        else -> null
+    }
+    val borderWidth = when {
+        isActiveHighlight -> 2.dp
+        isHighlighted -> 1.dp
+        else -> 1.5.dp
     }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = border,
+    GlassCard(
+        hazeState = hazeState,
+        cornerRadius = 16.dp,
+        borderBrush = borderBrush,
+        borderWidth = borderWidth,
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
@@ -1098,24 +1108,45 @@ fun AddThoughtBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        dragHandle = null
     ) {
-        Column(
+        val hazeState = LocalHazeState.current
+        GlassCard(
+            hazeState = hazeState,
+            cornerRadius = 24.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
-                .imePadding()
-                .padding(bottom = 32.dp)
+                .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .imePadding()
+                    .padding(bottom = 32.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             TextField(
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
                 placeholder = { Text("что у тебя на уме?") },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
                     disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
                 )
             )
             val extractedUrl = remember(text) { findUrl(text) }
@@ -1155,6 +1186,7 @@ fun AddThoughtBottomSheet(
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1171,15 +1203,34 @@ fun EditThoughtBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        dragHandle = null
     ) {
-        Column(
+        val hazeState = LocalHazeState.current
+        GlassCard(
+            hazeState = hazeState,
+            cornerRadius = 24.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
-                .imePadding()
-                .padding(bottom = 16.dp)
+                .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp)
+                    .imePadding()
+                    .padding(bottom = 16.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "редактировать мысль",
                 color = MaterialTheme.colorScheme.secondary,
@@ -1191,12 +1242,14 @@ fun EditThoughtBottomSheet(
             TextField(
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().glassSurface(cornerRadius = 12.dp),
                 placeholder = { Text("что у тебя на уме?") },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
                     disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
                 )
             )
             val extractedUrl = remember(text) { findUrl(text) }
@@ -1288,6 +1341,7 @@ fun EditThoughtBottomSheet(
             }
         }
     }
+}
 }
 
 // Кэшируем форматтеры — не пересоздаём для каждого элемента списка
