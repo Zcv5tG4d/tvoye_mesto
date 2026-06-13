@@ -345,7 +345,7 @@ private fun SharedTransitionScope.WelcomeHeader(
                     resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                     boundsTransform = { _, _ ->
                         androidx.compose.animation.core.tween(
-                            durationMillis = 800,
+                            durationMillis = 350,
                             easing = androidx.compose.animation.core.FastOutSlowInEasing
                         )
                     }

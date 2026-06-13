@@ -106,31 +106,19 @@ fun SharedTransitionScope.DainsleifChatScreen(
     val listAlpha = remember { Animatable(0f) }
     val inputAlpha = remember { Animatable(0f) }
 
-    // Отслеживаем статус анимации портала НАПРЯМУЮ
-    val isTransitionRunning = animatedVisibilityScope.transition.isRunning
-    // Флаг: переход хотя бы раз запускался
-    var hasTransitionStarted by remember { mutableStateOf(false) }
-    // Флаг: контент готов к показу (после окончания портала)
+    // Анимация плавного появления UI элементов параллельно с раскрытием портала
     var contentVisible by remember { mutableStateOf(false) }
-    // Фон стартует чуть позже контента
     var backgroundReady by remember { mutableStateOf(false) }
 
-    // Ждём окончания SharedTransition, только потом показываем контент
-    LaunchedEffect(isTransitionRunning) {
-        if (isTransitionRunning) {
-            hasTransitionStarted = true
-        } else if (hasTransitionStarted && !contentVisible) {
-            // Портал закончил анимацию — показываем контент
-            contentVisible = true
-            // Фоновые эффекты через 50ms после появления контента
-            kotlinx.coroutines.delay(50)
-            backgroundReady = true
-            // Плавное появление всех UI элементов
-            launch { topBarAlpha.animateTo(1f, tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-            launch { inputAlpha.animateTo(1f, tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-            kotlinx.coroutines.delay(80)
-            listAlpha.animateTo(1f, tween(400))
-        }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(150) // Даем фору началу расширения круга
+        contentVisible = true
+        backgroundReady = true
+        // Плавное появление всех UI элементов в параллели
+        launch { topBarAlpha.animateTo(1f, tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        launch { inputAlpha.animateTo(1f, tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        kotlinx.coroutines.delay(80)
+        listAlpha.animateTo(1f, tween(300))
     }
 
     // Инициализируем VM пока идёт анимация портала, результат готов к его концу
@@ -174,7 +162,7 @@ fun SharedTransitionScope.DainsleifChatScreen(
                     sharedContentState = rememberSharedContentState(key = "chat_portal_background"),
                     animatedVisibilityScope = animatedVisibilityScope,
                     resizeMode = androidx.compose.animation.SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                    boundsTransform = { _, _ -> androidx.compose.animation.core.tween(durationMillis = 800, easing = androidx.compose.animation.core.FastOutSlowInEasing) }
+                    boundsTransform = { _, _ -> androidx.compose.animation.core.tween(durationMillis = 350, easing = androidx.compose.animation.core.FastOutSlowInEasing) }
                 )
                 .fillMaxSize()
                 .background(cosmicBackground)
@@ -183,18 +171,19 @@ fun SharedTransitionScope.DainsleifChatScreen(
             if (backgroundReady) {
                 if (isDarkTheme) { StarBackground() } else { LightAuraBackground() }
             }
+        }
 
-            // Контент: полностью прозрачен пока идёт портал, появляется после
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(alpha = if (contentVisible) 1f else 0f)
-                    .statusBarsPadding()
-                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 16.dp)
-            ) {
-                Box(modifier = Modifier.graphicsLayer(alpha = topBarAlpha.value)) {
+        // Контент: полностью прозрачен пока идёт портал, появляется после
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer(alpha = if (contentVisible) 1f else 0f)
+                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp, bottom = 16.dp)
+        ) {
+            Box(modifier = Modifier.graphicsLayer(alpha = topBarAlpha.value)) {
                     ChatHeader(
                         navController = navController,
                         isDarkTheme = isDarkTheme,
@@ -253,7 +242,6 @@ fun SharedTransitionScope.DainsleifChatScreen(
                     )
                 }
             }
-        }
         // Snackbar поверх всего контента — сообщение об ограниченном функционале
         SnackbarHost(
             hostState = snackbarHostState,

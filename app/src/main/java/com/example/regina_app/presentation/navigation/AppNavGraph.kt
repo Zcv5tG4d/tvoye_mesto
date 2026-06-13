@@ -123,7 +123,19 @@ fun AppNavGraph(navController: NavHostController) {
                         nullable = true
                         defaultValue = null
                     }
-                )
+                ),
+                enterTransition = {
+                    fadeIn(animationSpec = tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                },
+                exitTransition = {
+                    fadeOut(animationSpec = tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                },
+                popEnterTransition = {
+                    fadeIn(animationSpec = tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                },
+                popExitTransition = {
+                    fadeOut(animationSpec = tween(350, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                }
             ) { backStackEntry ->
                 val contextText = backStackEntry.arguments?.getString("context")
                 val mood = backStackEntry.arguments?.getString("mood")
