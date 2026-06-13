@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.EnterExitState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,18 +108,31 @@ fun SharedTransitionScope.DainsleifChatScreen(
     val inputAlpha = remember { Animatable(0f) }
 
     // Анимация плавного появления UI элементов параллельно с раскрытием портала
-    var contentVisible by remember { mutableStateOf(false) }
     var backgroundReady by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(150) // Даем фору началу расширения круга
-        contentVisible = true
         backgroundReady = true
         // Плавное появление всех UI элементов в параллели
         launch { topBarAlpha.animateTo(1f, tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         launch { inputAlpha.animateTo(1f, tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         kotlinx.coroutines.delay(80)
         listAlpha.animateTo(1f, tween(300))
+    }
+
+    // Использование встроенной анимации перехода NavHost для управления видимостью контента.
+    // При выходе (закрытии) контент полностью исчезает за первые 150мс, оставляя время для красивого сворачивания портала.
+    val contentAlpha by animatedVisibilityScope.transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) {
+                tween(durationMillis = 300, delayMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            } else {
+                tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            }
+        },
+        label = "content_alpha"
+    ) { state ->
+        if (state == EnterExitState.Visible) 1f else 0f
     }
 
     // Инициализируем VM пока идёт анимация портала, результат готов к его концу
@@ -177,7 +191,7 @@ fun SharedTransitionScope.DainsleifChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer(alpha = if (contentVisible) 1f else 0f)
+                .graphicsLayer(alpha = contentAlpha)
                 .statusBarsPadding()
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .padding(horizontal = 16.dp)
