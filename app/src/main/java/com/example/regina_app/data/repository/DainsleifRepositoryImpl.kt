@@ -300,7 +300,7 @@ class DainsleifRepositoryImpl @Inject constructor(
         }
         return@withContext try {
             val model = getLocalModel()
-            val response = kotlinx.coroutines.withTimeoutOrNull(5000) {
+            val response = kotlinx.coroutines.withTimeoutOrNull(30000) {
                 model.generateContent(prompt)
             }
             val text = response?.text?.trim()
