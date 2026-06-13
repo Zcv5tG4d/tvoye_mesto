@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,22 +46,24 @@ fun SharedTransitionScope.MainTabsScreen(
     val pagerState = rememberPagerState(pageCount = { 5 })
 
     var activeEditCollectionId by remember { mutableStateOf(editCollectionId) }
-    var tabsWarmedUp by remember { mutableStateOf(false) }
+    var tabsWarmedUp by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
 
     // Прогрев всех вкладок под сплэшем — первое переключение без фриза.
     LaunchedEffect(Unit) {
-        delay(350)
-        val homePage = pagerState.currentPage
-        for (page in 0 until 5) {
-            if (page != homePage) {
-                pagerState.scrollToPage(page)
-                yield()
-                delay(32)
+        if (!tabsWarmedUp) {
+            delay(350)
+            val homePage = pagerState.currentPage
+            for (page in 0 until 5) {
+                if (page != homePage) {
+                    pagerState.scrollToPage(page)
+                    yield()
+                    delay(32)
+                }
             }
+            pagerState.scrollToPage(homePage)
+            tabsWarmedUp = true
         }
-        pagerState.scrollToPage(homePage)
-        tabsWarmedUp = true
     }
 
     LaunchedEffect(editCollectionId, initialTab) {

@@ -300,10 +300,12 @@ class DainsleifRepositoryImpl @Inject constructor(
         }
         return@withContext try {
             val model = getLocalModel()
-            val response = model.generateContent(prompt)
-            val text = response.text?.trim()
+            val response = kotlinx.coroutines.withTimeoutOrNull(5000) {
+                model.generateContent(prompt)
+            }
+            val text = response?.text?.trim()
             if (text.isNullOrBlank()) {
-                android.util.Log.w("DainsleifRepo", "Gemini Nano returned empty response")
+                android.util.Log.w("DainsleifRepo", "Gemini Nano returned empty response or timed out")
                 null
             } else {
                 android.util.Log.i("DainsleifRepo", "Gemini Nano inference OK, length=${text.length}")
